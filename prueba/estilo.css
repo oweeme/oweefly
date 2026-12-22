@@ -1,0 +1,25 @@
+/* Colores de OweeKoi 2 (tinta y papel), tomados de v2/herramientas/paleta.py */
+@font-face { font-family: "Inter Owee"; font-weight: 400; src: url(fuentes/Inter-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Inter Owee"; font-weight: 600 700; src: url(fuentes/Inter-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "Owee Sans"; src: url(fuentes/OweeSans-Regular.woff2) format("woff2"); }
+:root {
+  color-scheme: light dark;
+  --base: light-dark(#f2eee2, #2d2a2c);
+  --elevado: light-dark(#fffdf7, #3d3a3c);
+  --borde: light-dark(#d6cfbb, #55514f);
+  --texto: light-dark(#252223, #ece6d6);
+  --suave: light-dark(#5f5a55, #b8b0a1);
+  --acento: light-dark(#3d7a49, #93cf9b);
+  --coral: light-dark(#c9412c, #f58a76);
+}
+body { background: var(--base); color: var(--texto); font: 14px "Inter Owee", system-ui, sans-serif; }
+input, textarea, button {
+  font: inherit; color: inherit; background: var(--elevado);
+  border: 1px solid var(--borde); border-radius: 12px; padding: 8px 12px;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--acento); }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* La onda del estanque: doble línea fina alrededor de las superficies */
+.onda { box-shadow: 0 0 0 3px var(--base), 0 0 0 4px var(--borde); }
+[hidden] { display: none !important; }

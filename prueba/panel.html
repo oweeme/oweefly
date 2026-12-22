@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>oweefly</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  body { margin: 12px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  nav button { flex: 1 1 auto; padding: 6px 8px; display: grid; place-items: center; }
+  #puntos { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 12px; }
+  #puntos button { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+  #puntos button[data-actual="true"] { border-color: var(--texto, currentColor); }
+  #puntos button[data-dormido="true"] { opacity: .45; }
+  #cap-vista { width: 100%; border: 1px solid var(--borde); border-radius: 8px; }
+  #cap-error { color: var(--coral); margin: 0; }
+  #calculadora { display: grid; gap: 8px; }
+  #calc-pantalla { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 12px; background: var(--elevado); }
+  #calc-entrada { width: 100%; box-sizing: border-box; border: 0; background: transparent; font: 20px ui-monospace, "JetBrains Mono", monospace; text-align: right; outline: 0; color: inherit; }
+  #calc-resultado { text-align: right; font: 600 26px ui-monospace, "JetBrains Mono", monospace; min-height: 34px; overflow-wrap: anywhere; }
+  #calc-resultado[data-error="true"] { color: var(--coral); font-size: 13px; font-weight: 400; }
+  #calc-modos { display: flex; gap: 6px; }
+  #calc-modos button { flex: 1; padding: 4px; font-size: 13px; }
+  #calc-modos button[aria-pressed="true"] { border-color: var(--acento); color: var(--acento); }
+  #calc-teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #calc-cientifica { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  #calc-teclas button, #calc-cientifica button { padding: 10px 0; font-size: 16px; }
+  #calc-teclas .op, #calc-cientifica button { color: var(--acento); }
+  #calc-teclas .igual { background: var(--acento); color: #252223; font-weight: 700; }
+  #calc-historial { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; font: 13px ui-monospace, monospace; }
+  #calc-historial li { display: block; padding: 3px 6px; border-radius: 6px; cursor: pointer; text-align: right; border: 0; }
+  #calc-historial li:hover { background: var(--elevado); }
+  .lista-seguridad { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; }
+  .lista-seguridad li { display: grid; gap: 1px; padding: 6px 8px; border-radius: 8px; background: var(--elevado); border-left: 4px solid var(--borde); overflow-wrap: anywhere; }
+  .lista-seguridad span { color: var(--suave); font-size: 12px; }
+  .estado-ok { border-left-color: #7db083 !important; } .estado-aviso { border-left-color: #c9906c !important; } .estado-falta { border-left-color: #cf8a84 !important; }
+  #red { display: grid; gap: 10px; } #red h3 { margin: 0 0 6px; } .suave { color: var(--suave); font-size: 12px; margin: 0; } .error { color: var(--coral); }
+  #red details { border: 1px solid var(--borde); border-radius: 10px; padding: 8px; } #red summary { cursor: pointer; font-weight: 600; }
+  #http-form { display: grid; gap: 6px; margin-top: 8px; } #http-form textarea { height: 60px; font: 12px ui-monospace, monospace; resize: vertical; }
+  #http-linea { display: grid; grid-template-columns: auto 1fr; gap: 6px; } #http-url { min-width: 0; }
+  #http-salida { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px ui-monospace, monospace; max-height: 45vh; overflow: auto; margin: 8px 0 0; }
+  #snippets { display: grid; gap: 8px; } #nuevo-snippet { display: grid; gap: 6px; } #snippet-texto { height: 70px; font: 12px ui-monospace, monospace; resize: vertical; }
+  #lista-snippets { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  #lista-snippets li { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--borde); border-radius: 10px; background: var(--elevado); }
+  #lista-snippets code { color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #lista-snippets div { display: flex; gap: 6px; } #lista-snippets button { padding: 3px 10px; font-size: 13px; }
+  #grabar { display: grid; gap: 8px; } #grabar button[aria-pressed="true"] { border-color: var(--acento); color: var(--acento); }
+  #apps { display: grid; gap: 10px; }
+  #lista-apps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  #lista-apps li { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--borde); border-radius: 12px; background: var(--elevado); }
+  #lista-apps li > button:first-child { display: grid; justify-items: center; gap: 4px; border: 0; background: none; font-size: 12px; max-width: 100%; }
+  #lista-apps img { width: 28px; height: 28px; }
+  #lista-apps .quitar { padding: 0 6px; font-size: 12px; }
+  #nueva-app { display: grid; grid-template-columns: 1fr 1.5fr auto; gap: 6px; }
+  #nueva-app input { min-width: 0; }
+  #apps-error { color: var(--coral); margin: 0; }
+  nav button[aria-selected="true"] { border-color: var(--acento); color: var(--acento); font-weight: 600; }
+  textarea { width: 100%; box-sizing: border-box; resize: none; }
+  #notas { display: grid; gap: 10px; }
+  #lista-notas { display: grid; gap: 10px; }
+  .nota { display: grid; gap: 4px; padding: 8px 8px 6px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.25); color: #252223; transform: rotate(-.4deg); }
+  .nota:nth-child(even) { transform: rotate(.4deg); }
+  .nota textarea { background: transparent; border: 0; outline: 0; color: #252223; font: inherit; min-height: 70px; padding: 2px; }
+  .nota textarea::placeholder { color: #25222399; }
+  .nota-barra { display: flex; align-items: center; gap: 5px; }
+  .nota-barra button { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid #25222366; }
+  .nota-barra .nota-borrar { width: auto; height: auto; margin-left: auto; padding: 1px 8px; border-radius: 10px; background: #ffffff66; color: #252223; font-size: 12px; }
+  #nueva-tarea input { width: 100%; box-sizing: border-box; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--borde); }
+  li label { flex: 1; display: flex; gap: 8px; overflow-wrap: anywhere; }
+  li input:checked + span { text-decoration: line-through; color: var(--suave); }
+  li button { padding: 0 8px; }
+  #reloj { font-size: 48px; text-align: center; font-variant-numeric: tabular-nums; margin: 20px 0; }
+  .fila { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
+  #minutos { width: 70px; }
+  #utiles { display: grid; gap: 8px; }
+  #utiles textarea { height: 22vh; font: 12px ui-monospace, "JetBrains Mono", monospace; resize: vertical; }
+  #salida { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #utiles-error { color: var(--coral); margin: 0; }
+  #herramienta, #acciones button { padding: 6px 10px; }
+  #acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+  #espacios { display: grid; gap: 10px; }
+  #actual { margin: 0; color: var(--suave); }
+  #nuevo-espacio { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
+  #nuevo-espacio input { min-width: 0; }
+  #lista-espacios { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  #lista-espacios li { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--borde); border-radius: 12px; background: var(--elevado); }
+  #lista-espacios li[data-actual="true"] { border-color: var(--acento); }
+  .espacio-cabeza { display: flex; align-items: center; gap: 8px; }
+  .punto { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .espacio-nombre { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+  .espacio-estado { color: var(--suave); font-size: 12px; margin: 0; }
+  .espacio-botones { display: flex; flex-wrap: wrap; gap: 6px; }
+  .espacio-botones input { min-width: 0; flex: 1 1 120px; }
+  .espacio-botones p { flex-basis: 100%; margin: 0; }
+  .espacio-botones button { padding: 4px 10px; font-size: 13px; }
+  #espacios-error { color: var(--coral); margin: 0; }
+  #pestanas, #leer, #ajustes, #bloq-poner, #bloq-activo { display: grid; gap: 8px; } [hidden] { display: none !important; }
+  #pest-buscar { width: 100%; box-sizing: border-box; }
+  #pest-lista { margin: 0; }
+  #pest-lista li { gap: 4px; padding: 2px 0; }
+  #pest-lista li > button:first-child { flex: 1; min-width: 0; display: grid; text-align: left; gap: 1px; border: 0; background: none; padding: 4px; }
+  #pest-lista strong, #pest-lista span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #pest-lista span { color: var(--suave); font-size: 12px; }
+  #candado { position: fixed; inset: 0; z-index: 10; background: var(--base); display: grid; place-items: center; padding: 20px; }
+  #candado[hidden] { display: none; }
+  #candado-form { display: grid; gap: 10px; width: 100%; max-width: 260px; text-align: center; }
+  #candado-form h2 { margin: 0 0 4px; font-size: 18px; }
+  #pres-herramientas, #burbuja-ctl { display: grid; gap: 8px; }
+  #pres-rejilla { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  #pres-extra { display: grid; gap: 6px; }
+  #pres-herramientas button[aria-pressed="true"] { border-color: var(--acento); color: var(--acento); font-weight: 600; }
+  #burbuja-ctl h3 { margin: 0; }
+  #burbuja-mapa { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--borde); border-radius: 8px; background: var(--elevado); touch-action: none; cursor: crosshair; }
+  #burbuja-punto { position: absolute; border-radius: 50%; border: 3px solid var(--acento); background: color-mix(in srgb, var(--acento) 25%, transparent); transform: translate(-50%, -50%); pointer-events: none; }
+  #espacios-aviso { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--elevado); border: 1px solid var(--acento); }
+</style>
+<nav role="tablist">
+  <button role="tab" data-vista="espacios" title="Espacios" aria-label="Espacios"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+  <button role="tab" data-vista="apps" title="Apps" aria-label="Apps"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+  <button role="tab" data-vista="captura" title="Captura" aria-label="Captura"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  <button role="tab" data-vista="notas" title="Notas" aria-label="Notas"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg></button>
+  <button role="tab" data-vista="tareas" title="Tareas" aria-label="Tareas"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 2 2 3-3M4 14l2 2 3-3M13 7h7M13 15h7"/></svg></button>
+  <button role="tab" data-vista="tiempo" title="Tiempo" aria-label="Tiempo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></button>
+  <button role="tab" data-vista="calculadora" title="Calculadora" aria-label="Calculadora"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></button>
+  <button role="tab" data-vista="red" title="Red y seguridad" aria-label="Red y seguridad"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>
+  <button role="tab" data-vista="snippets" title="Fragmentos" aria-label="Fragmentos"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4c-2 0-3 1-3 3v2c0 1-1 3-2 3 1 0 2 2 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1 1 3 2 3-1 0-2 2-2 3v2c0 2-1 3-3 3"/></svg></button>
+  <button role="tab" data-vista="grabar" title="Grabar y presentar" aria-label="Grabar y presentar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
+  <button role="tab" data-vista="pestanas" title="Pestañas" aria-label="Pestañas"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+  <button role="tab" data-vista="leer" title="Modo lectura" aria-label="Modo lectura"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg></button>
+  <button role="tab" data-vista="ajustes" title="Ajustes y copia" aria-label="Ajustes y copia"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+  <button role="tab" data-vista="utiles" title="Útiles" aria-label="Útiles"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg></button>
+</nav>
+<div id="puntos" aria-label="Espacios"></div>
+<p id="espacios-error" role="alert" hidden></p>
+<p id="espacios-aviso" role="status" hidden></p>
+
+<section id="notas">
+  <button id="nueva-nota">+ Nueva nota</button>
+  <div id="lista-notas"></div>
+</section>
+
+<section id="tareas" hidden>
+  <form id="nueva-tarea"><input id="tarea" aria-label="Nueva tarea" placeholder="Nueva tarea y Enter"></form>
+  <ul id="lista"></ul>
+</section>
+
+<section id="tiempo" hidden>
+  <div id="reloj" role="timer">25:00</div>
+  <div class="fila">
+    <button data-min="25">25 min</button>
+    <button data-min="5">5 min</button>
+    <button data-min="15">15 min</button>
+  </div>
+  <div class="fila">
+    <input id="minutos" type="number" min="1" max="600" value="25" aria-label="Minutos">
+    <button id="iniciar">Iniciar</button>
+    <button id="parar" hidden>Detener</button>
+  </div>
+</section>
+<section id="espacios" hidden>
+  <p id="actual"></p>
+  <form id="nuevo-espacio">
+    <input id="nombre-espacio" aria-label="Nombre del espacio" placeholder="Nuevo espacio" maxlength="40" required>
+    <select id="color-espacio" aria-label="Color"></select>
+    <button>Crear</button>
+  </form>
+  <ul id="lista-espacios"></ul>
+</section>
+<section id="apps" hidden>
+  <ul id="lista-apps"></ul>
+  <form id="nueva-app">
+    <input id="app-nombre" aria-label="Nombre" placeholder="Nombre" maxlength="30" required>
+    <input id="app-url" aria-label="Dirección" placeholder="https://…" type="url" required>
+    <button>Añadir</button>
+  </form>
+  <p id="apps-error" role="alert" hidden></p>
+</section>
+<section id="captura" hidden>
+  <div class="fila">
+    <button id="cap-visible">Parte visible</button>
+    <button id="cap-completa">Página completa</button>
+  </div>
+  <p id="cap-error" role="alert" hidden></p>
+  <p id="cap-estado" style="color: var(--suave); margin: 0"></p>
+  <img id="cap-vista" alt="Vista previa de la captura" hidden>
+  <div class="fila" id="cap-acciones" hidden>
+    <button id="cap-editar">Editar</button>
+    <button id="cap-guardar">Guardar</button>
+    <button id="cap-copiar">Copiar</button>
+    <button id="cap-carpeta" hidden>Mostrar en carpeta</button>
+  </div>
+</section>
+<section id="calculadora" hidden>
+  <div id="calc-pantalla">
+    <input id="calc-entrada" aria-label="Operación" autocomplete="off" spellcheck="false" placeholder="0">
+    <div id="calc-resultado" role="status" aria-live="polite"></div>
+  </div>
+  <div id="calc-modos">
+    <button id="calc-ciencia" aria-pressed="false">Científica</button>
+    <button id="calc-angulos" aria-pressed="false" title="Unidad de los ángulos">Radianes</button>
+  </div>
+  <div id="calc-cientifica" hidden></div>
+  <div id="calc-teclas"></div>
+  <ul id="calc-historial" aria-label="Historial"></ul>
+</section>
+<section id="red" hidden>
+  <div class="fila">
+    <button id="red-cabeceras">Seguridad de la página</button>
+    <button id="red-cookies">Cookies</button>
+  </div>
+  <div id="red-resultado" aria-live="polite"></div>
+  <details>
+    <summary>Cliente HTTP</summary>
+    <div id="http-form">
+      <div id="http-linea">
+        <select id="http-metodo" aria-label="Método"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option></select>
+        <input id="http-url" type="url" aria-label="URL" placeholder="https://api.ejemplo.com/datos">
+      </div>
+      <textarea id="http-cabeceras" aria-label="Cabeceras" placeholder="Cabeceras, una por línea&#10;Authorization: Bearer …" spellcheck="false"></textarea>
+      <textarea id="http-cuerpo" aria-label="Cuerpo" placeholder="Cuerpo (POST, PUT, PATCH)" spellcheck="false"></textarea>
+      <button id="http-enviar">Enviar</button>
+      <pre id="http-salida" aria-live="polite"></pre>
+    </div>
+  </details>
+</section>
+<section id="snippets" hidden>
+  <form id="nuevo-snippet">
+    <input id="snippet-titulo" aria-label="Título" placeholder="Título (por ejemplo: docker limpiar)" maxlength="60" required>
+    <textarea id="snippet-texto" aria-label="Texto" placeholder="Comando o fragmento de código" spellcheck="false" required></textarea>
+    <button>Guardar fragmento</button>
+  </form>
+  <ul id="lista-snippets"></ul>
+</section>
+<section id="grabar" hidden>
+  <button id="abrir-grabador">Grabar la pantalla</button>
+  <p class="suave">Graba una pantalla, ventana o pestaña, con tu voz si quieres. Se guarda en Descargas/oweefly.</p>
+  <button id="modo-presentacion" aria-pressed="false">Activar modo presentación</button>
+  <p class="suave">Resalta el cursor, los clics y las teclas (menos contraseñas) y difumina los campos de contraseña. Sigue activo en todas las pestañas mientras grabas. Las herramientas están aquí, en el panel, así <b>no salen en el vídeo</b> de la pestaña (los dibujos sí). Quítalo con el botón o con Alt+Shift+P. Pide permiso para todos los sitios y lo retira al salir.</p>
+  <div id="pres-herramientas" hidden>
+    <div id="pres-rejilla">
+      <button data-herr="puntero" aria-pressed="true">↖ Puntero</button>
+      <button data-herr="lapiz" aria-pressed="false">✎ Lápiz</button>
+      <button data-herr="cuadro" aria-pressed="false">▭ Cuadro</button>
+      <button data-herr="circulo" aria-pressed="false">○ Círculo</button>
+      <button data-herr="flecha" aria-pressed="false">➚ Flecha</button>
+      <button data-herr="ocultar" aria-pressed="false">▓ Ocultar zona</button>
+    </div>
+    <div id="pres-extra">
+      <button id="pres-limpiar">⌫ Borrar dibujos</button>
+      <button id="pres-proteger" aria-pressed="true">🔒 Contraseñas ocultas</button>
+      <button id="pres-barra" aria-pressed="false">Barra en la página</button>
+    </div>
+    <p class="suave">Elige una herramienta y dibuja en la página. «Puntero» vuelve a usar la página con normalidad (o pulsa Esc).</p>
+  </div>
+  <div id="burbuja-ctl" hidden>
+    <h3>Burbuja de cámara</h3>
+    <p class="suave">Arrastra el círculo para moverlo mientras grabas. Sale solo dentro del vídeo guardado.</p>
+    <div id="burbuja-mapa"><span id="burbuja-punto"></span></div>
+    <div class="fila"><button id="burbuja-menos" aria-label="Más pequeña">−</button><button id="burbuja-mas" aria-label="Más grande">+</button></div>
+  </div>
+  <p id="grabar-error" role="alert" class="error" hidden></p>
+</section>
+<section id="pestanas" hidden>
+  <input id="pest-buscar" type="search" aria-label="Buscar pestañas" placeholder="Buscar en todas las pestañas" autocomplete="off">
+  <div class="fila"><button id="pest-duplicadas">Sin duplicadas</button></div>
+  <p class="suave" id="pest-cuenta"></p>
+  <ul id="pest-lista"></ul>
+</section>
+<section id="leer" hidden>
+  <button id="leer-abrir">Leer esta página</button>
+  <p class="suave">Extrae solo el texto de la página activa y lo muestra limpio, con tamaño de letra ajustable y un resumen hecho en tu equipo. Nada se envía a internet.</p>
+  <p id="leer-error" role="alert" class="error" hidden></p>
+</section>
+<section id="ajustes" hidden>
+  <h3>Contraseña del panel</h3>
+  <p class="suave" id="bloq-estado"></p>
+  <form id="bloq-poner">
+    <input id="bloq-clave" type="password" aria-label="Contraseña nueva" placeholder="Contraseña (mín. 6)" autocomplete="new-password" required>
+    <input id="bloq-clave2" type="password" aria-label="Repite la contraseña" placeholder="Repítela" autocomplete="new-password" required>
+    <button id="bloq-form-boton" type="submit">Activar contraseña</button>
+  </form>
+  <div id="bloq-activo" hidden>
+    <div class="fila"><button id="bloq-ahora">Bloquear ahora</button></div>
+    <input id="bloq-actual" type="password" aria-label="Contraseña actual" placeholder="Contraseña actual para quitarla" autocomplete="off">
+    <button id="bloq-quitar">Quitar contraseña</button>
+  </div>
+  <p id="bloq-mensaje" hidden></p>
+  <p class="suave">Protege lo que se ve en este panel (notas, tareas, fragmentos, espacios). No bloquea las páginas web ni las pestañas abiertas, y se vuelve a pedir cada vez que abres oweefly. Si la olvidas, quita la contraseña borrando los datos de la extensión.</p>
+  <h3>Copia de seguridad</h3>
+  <div class="fila"><button id="copia-exportar">Guardar copia</button></div>
+  <input id="copia-archivo" type="file" accept="application/json,.json" aria-label="Elegir copia para restaurar">
+  <button id="copia-restaurar" hidden>Restaurar copia</button>
+  <p id="copia-mensaje" class="suave" hidden></p>
+  <p class="suave">La copia incluye notas, tareas, fragmentos y apps, en un archivo JSON en Descargas/oweefly. Los espacios no se incluyen.</p>
+</section>
+<div id="candado" hidden>
+  <form id="candado-form">
+    <h2>oweefly está bloqueado</h2>
+    <input id="candado-clave" type="password" aria-label="Contraseña" placeholder="Contraseña" autocomplete="off" required>
+    <button id="candado-boton" type="submit">Desbloquear</button>
+    <p id="candado-error" role="alert" class="error" hidden></p>
+  </form>
+</div>
+<section id="utiles" hidden>
+  <select id="herramienta" aria-label="Herramienta"></select>
+  <textarea id="entrada" aria-label="Entrada" spellcheck="false" placeholder="Pega aquí"></textarea>
+  <div id="acciones"></div>
+  <p id="utiles-error" role="alert" hidden></p>
+  <textarea id="salida" aria-label="Resultado" spellcheck="false" readonly placeholder="Resultado"></textarea>
+  <button id="copiar">Copiar resultado</button>
+</section>
+<script src="panel.js"></script>
+<script type="module" src="utiles-ui.js"></script>
+<script type="module" src="espacios-ui.js"></script>
+<script type="module" src="notas-ui.js"></script>
+<script type="module" src="apps-ui.js"></script>
+<script type="module" src="captura-ui.js"></script>
+<script type="module" src="calc-ui.js"></script>
+<script type="module" src="red-ui.js"></script>
+<script type="module" src="grabar-ui.js"></script>
+<script type="module" src="snippets-ui.js"></script>
+<script type="module" src="pestanas-ui.js"></script>
+<script type="module" src="leer-ui.js"></script>
+<script type="module" src="bloqueo-ui.js"></script>
+<script type="module" src="copia-ui.js"></script>
+</html>

@@ -1,0 +1,9 @@
+base/
+clave-extension.pem
+dist/
+empaque/
+perfil-oweefly-*/
+perfil-oweefly/
+perfil-prueba/
+*.pyc
+__pycache__/

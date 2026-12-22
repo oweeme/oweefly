@@ -1,0 +1,19 @@
+#!/bin/sh
+# Abre oweefly (versión de prueba) con su perfil, su extensión y su tema.
+dir=$(dirname "$(readlink -f "$0")")
+# Perfiles de trabajo: «oweefly --perfil clientes» abre un perfil aparte (cookies, sesiones e historial separados).
+# El perfil va junto al programa (desarrollo) o donde diga OWEEFLY_PERFIL (el instalador usa ~/.config/oweefly).
+base_perfil="${OWEEFLY_PERFIL:-$dir/perfil-oweefly}"
+perfil="$base_perfil"
+if [ "$1" = "--perfil" ]; then
+  case "$2" in ""|*[!A-Za-z0-9_-]*) echo "Uso: oweefly --perfil nombre   (letras, números, - y _)" >&2; exit 2;; esac
+  perfil="$base_perfil-$2"; shift 2
+elif [ "$1" = "--perfiles" ]; then
+  echo "principal"; for d in "$base_perfil"-*/; do [ -d "$d" ] && basename "$d" | sed "s|^$(basename "$base_perfil")-||"; done; exit 0
+fi
+# Mientras la extensión está en desarrollo, Chromium puede conservar una copia vieja de su código de fondo: se borra al abrir.
+pgrep -f "user-data-dir=$perfil" >/dev/null || rm -rf "$perfil/Default/Service Worker/ScriptCache" "$perfil/Default/Service Worker/Database" 2>/dev/null
+# Si la extensión está instalada por política (herramientas/instalar-politica.sh), no se carga a mano: se duplicaría.
+if [ -f /etc/chromium/policies/managed/oweefly.json ]; then extensiones="$dir/tema"; else extensiones="$dir/prueba,$dir/tema"; fi
+exec "$dir/base/oweefly-prueba/helium-wrapper" --class=oweefly \
+    --user-data-dir="$perfil" --load-extension="$extensiones" "$@"

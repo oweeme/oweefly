@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Grabador · oweefly</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  body { max-width: 720px; margin: 24px auto; padding: 0 16px; display: grid; gap: 14px; }
+  .opciones { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--elevado); }
+  label { display: flex; gap: 8px; align-items: center; }
+  #controles { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #reloj { font: 600 28px ui-monospace, monospace; min-width: 90px; }
+  #punto { width: 12px; height: 12px; border-radius: 50%; background: #cf8a84; display: none; }
+  #punto.grabando { display: inline-block; animation: parpadeo 1s infinite; }
+  @keyframes parpadeo { 50% { opacity: .25; } }
+  video { width: 100%; border-radius: 10px; background: #000; }
+  #error { color: var(--coral); margin: 0; } .suave { color: var(--suave); }
+</style>
+<h1>Grabador de pantalla</h1>
+<div class="opciones">
+  <label><input type="checkbox" id="audio-sistema" checked> Incluir el sonido de la pestaña o del sistema (si el selector lo ofrece)</label>
+  <label><input type="checkbox" id="microfono"> Incluir mi micrófono (para explicar mientras grabas)</label>
+  <label><input type="checkbox" id="camara"> Burbuja con mi cámara dentro del vídeo (al grabar una pestaña o ventana; se mueve desde el panel o con Alt+Shift+M)</label>
+  <div><button id="flotante" type="button">Abrir burbuja flotante</button> <span class="suave">Una ventana redonda con tu cámara, siempre encima: te ves y la mueves a mano. Sale en el vídeo si grabas la pantalla completa.</span></div>
+  <label>Posición <select id="esquina" aria-label="Posición de la burbuja"><option value="abajo-izquierda">abajo a la izquierda</option><option value="abajo-derecha">abajo a la derecha</option><option value="arriba-izquierda">arriba a la izquierda</option><option value="arriba-derecha">arriba a la derecha</option></select>
+    Tamaño <select id="tamano" aria-label="Tamaño de la burbuja"><option value="pequena">pequeña</option><option value="mediana" selected>mediana</option><option value="grande">grande</option></select></label>
+  <label>Formato
+    <select id="formato" aria-label="Formato">
+      <option value="mp4">MP4 (H.264): se abre en casi todo</option>
+      <option value="webm">WebM (VP9): más ligero y fiable</option>
+    </select>
+  </label>
+</div>
+<div id="controles">
+  <button id="iniciar">Elegir qué grabar e iniciar</button>
+  <button id="pausar" hidden>Pausar</button>
+  <button id="detener" hidden>Detener y guardar</button>
+  <span id="punto"></span><span id="reloj" role="timer">00:00</span>
+</div>
+<p id="error" role="alert" hidden></p>
+<p id="estado" class="suave" role="status">El navegador te pedirá qué pantalla, ventana o pestaña grabar. La grabación termina si cierras esta pestaña, así que déjala abierta.</p>
+<video id="vista" controls hidden></video>
+<p class="suave">Se guarda en Descargas/oweefly. El audio del MP4 va en Opus: lo reproducen VLC, los navegadores y Windows 11; algunos editores antiguos o el móvil pueden pedir convertirlo (<code>ffmpeg -i grabacion.mp4 -c:v copy -c:a aac salida.mp4</code>).</p>
+<script type="module" src="grabador.js"></script>
+</html>

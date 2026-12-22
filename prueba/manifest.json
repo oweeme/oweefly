@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "oweefly",
+  "version": "0.9.3",
+  "permissions": [
+    "alarms",
+    "clipboardWrite",
+    "debugger",
+    "downloads",
+    "favicon",
+    "history",
+    "notifications",
+    "scripting",
+    "search",
+    "sidePanel",
+    "storage",
+    "tabGroups",
+    "tabs"
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+O" },
+      "description": "Abrir el panel de oweefly"
+    },
+    "mover-burbuja": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "Mover la burbuja de cámara a la esquina siguiente"
+    },
+    "alternar-presentacion": {
+      "suggested_key": { "default": "Alt+Shift+P" },
+      "description": "Activar o quitar el modo presentación"
+    }
+  },
+  "optional_host_permissions": ["<all_urls>"],
+  "optional_permissions": ["cookies"],
+  "action": {
+    "default_title": "Abrir panel"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "background": {
+    "service_worker": "fondo.js",
+    "type": "module"
+  },
+  "icons": {
+    "32": "koi-32.png",
+    "128": "koi-128.png"
+  },
+  "chrome_url_overrides": {
+    "newtab": "nueva.html"
+  },
+  "author": "Héctor Martínez (oweeme)",
+  "description": "Panel y pestaña nueva de oweefly, por Héctor Martínez (oweeme).",
+  "homepage_url": "https://oweeme.github.io/owee/",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvrHvRr8twoajluVf7j3PNn9jmMhsO5mKKDfnK0hWMeCsoY4Qs1TGAMTmrW5401MzQTMUfHIvXm0uoxTWqS9GknNFA26FXkZQ1WuPZgwo5lQY/F7Gi529atd0oLHieWpmyQ+ja1xXmM7HD3if1xYV44QCGuleKM1eUMjCPZcSAXqmxsUB3yjy8k1PUXHl1b6pyHj++jAReJkKm/ajekCIwJ+jaMjyHpjWPzpee0QaWssdy35lc4do6kNqMK5vc1OY9KkocwFoG4afuw8zaEr/237OBRFi+BOF51E9OJhgavIYIsCCer1HFUci+675TsFlHNxmmSEXB5QYJXSJY9ouIwIDAQAB"
+}

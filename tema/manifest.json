@@ -1,0 +1,75 @@
+{
+  "manifest_version": 3,
+  "name": "OweeKoi Tinta",
+  "version": "0.0.1",
+  "author": "Héctor Martínez (oweeme)",
+  "theme": {
+    "colors": {
+      "frame": [
+        38,
+        35,
+        37
+      ],
+      "frame_inactive": [
+        45,
+        42,
+        44
+      ],
+      "toolbar": [
+        53,
+        50,
+        52
+      ],
+      "tab_text": [
+        236,
+        230,
+        214
+      ],
+      "tab_background_text": [
+        184,
+        176,
+        161
+      ],
+      "bookmark_text": [
+        236,
+        230,
+        214
+      ],
+      "toolbar_text": [
+        236,
+        230,
+        214
+      ],
+      "toolbar_button_icon": [
+        236,
+        230,
+        214
+      ],
+      "omnibox_background": [
+        38,
+        35,
+        37
+      ],
+      "omnibox_text": [
+        236,
+        230,
+        214
+      ],
+      "ntp_background": [
+        45,
+        42,
+        44
+      ],
+      "ntp_text": [
+        236,
+        230,
+        214
+      ],
+      "ntp_link": [
+        124,
+        185,
+        240
+      ]
+    }
+  }
+}

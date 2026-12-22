@@ -1,0 +1,33 @@
+# oweefly
+
+Navegador ligero y multiplataforma de oweeme (Héctor Martínez). Base: [Helium](https://github.com/imputnet/helium) (Chromium, GPL-3.0) con la marca de oweefly, más una extensión propia (`prueba/`, MV3) que añade el panel lateral.
+
+## Qué trae
+- **Espacios** (grupos de pestañas con color, dormir y llave con contraseña), pestañas verticales y panel a la derecha.
+- **Panel**: notas tipo post-it, tareas, temporizador, calculadora científica, buscador de pestañas (y cerrar duplicadas), modo lectura con resumen local, fragmentos, apps.
+- **Herramientas de desarrollo y seguridad**: JSON, JWT, Base64, hashes, regex, cron, CIDR, cabeceras de seguridad, cookies, cliente HTTP…
+- **Capturas** con editor (anotar, recortar, pixelar) y **grabador de pantalla** (MP4/WebM, micrófono, burbuja de cámara).
+- **Modo presentación** (cursor resaltado, clics, teclas, dibujo, ocultar zonas) y una **pizarra de escritorio** aparte para dibujar sobre cualquier programa.
+- Contraseña del panel y copia de seguridad de notas/tareas/fragmentos.
+
+## Instalar (Linux)
+```sh
+herramientas/instalar.sh            # lanzador en el menú, extensión fija y sandbox (pide sudo solo para lo del sistema)
+herramientas/instalar.sh --quitar   # deshacerlo (no borra tus datos)
+```
+Para probar sin instalar: `./oweefly` (o `./oweefly --perfil trabajo` para un perfil aparte).
+Video protegido (Udemy, Netflix): `herramientas/widevine.sh ~/.config/oweefly` con oweefly cerrado y Google Chrome instalado.
+
+## Desarrollo
+```sh
+node --test pruebas/                 # pruebas unitarias
+pruebas/e2e/ejecutar.sh              # prueba de extremo a extremo (Helium sin ventana, necesita ffmpeg)
+python3 pruebas/pizarra_test.py      # pizarra de escritorio (sin pantalla)
+herramientas/empaquetar.sh           # dist/oweefly-VERSION-linux-x64.tar.gz
+```
+Tras cambiar la extensión: sube la versión en `prueba/manifest.json` y ejecuta `herramientas/instalar-politica.sh`.
+`clave-extension.pem` fija el ID de la extensión: **guarda una copia fuera del proyecto** y no la subas a ningún sitio.
+Más detalle en `PLAN.md`.
+
+## Licencias
+El navegador base es Helium/Chromium (GPL-3.0 y licencias de Chromium); quien lo redistribuya debe respetarlas. Widevine es de Google y no se incluye.

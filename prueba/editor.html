@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Editar captura · oweefly</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  body { margin: 0; display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+  #barra { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--borde); background: var(--elevado); }
+  #barra button { padding: 5px 10px; }
+  #barra button[aria-pressed="true"] { border-color: var(--acento); color: var(--acento); font-weight: 600; }
+  .sep { width: 1px; height: 22px; background: var(--borde); margin: 0 4px; }
+  .color { width: 22px; height: 22px; padding: 0 !important; border-radius: 50%; border: 2px solid transparent !important; }
+  .color[aria-pressed="true"] { border-color: var(--acento) !important; transform: scale(1.15); }
+  #zona { overflow: auto; padding: 16px; display: grid; place-items: start center; position: relative; }
+  #lienzo-caja { position: relative; line-height: 0; box-shadow: 0 4px 20px rgba(0,0,0,.35); }
+  canvas { max-width: 100%; height: auto; cursor: crosshair; touch-action: none; }
+  #texto { position: absolute; display: none; background: rgba(255,255,255,.85); color: #111; border: 1px dashed #333; padding: 2px 4px; font-family: Inter, sans-serif; min-width: 80px; line-height: 1.2; }
+  #estado { padding: 6px 12px; border-top: 1px solid var(--borde); color: var(--suave); }
+</style>
+<div id="barra" role="toolbar" aria-label="Herramientas">
+  <span id="herramientas"></span><span class="sep"></span>
+  <span id="colores"></span><span class="sep"></span>
+  <span id="grosores"></span><span class="sep"></span>
+  <button id="deshacer" title="Ctrl+Z">Deshacer</button>
+  <button id="quitar-recorte" hidden>Quitar recorte</button>
+  <span class="sep"></span>
+  <button id="copiar">Copiar</button>
+  <button id="guardar">Guardar en Descargas/oweefly</button>
+</div>
+<div id="zona">
+  <div id="lienzo-caja"><canvas id="lienzo" aria-label="Captura"></canvas><input id="texto" aria-label="Texto"></div>
+</div>
+<div id="estado" role="status">Elige una herramienta y dibuja sobre la captura.</div>
+<script type="module" src="editor.js"></script>
+</html>
