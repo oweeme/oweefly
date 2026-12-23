@@ -249,3 +249,11 @@ en `helium://extensions`; el navegador puede seguir usando una copia antigua del
   - `appimagetool` 1.9.1 y su runtime fijados por SHA-256 (tomada de la primera descarga).
 - `.github/workflows/release.yml`: al subir una etiqueta `v*` arma `.tar.gz`, `.deb` y AppImage y los publica en Releases. La clave de la extensión está en el secreto `CLAVE_EXTENSION`. A mano (`workflow_dispatch`) solo deja los archivos como descargable.
 - Sin probar: instalar el `.deb` de verdad (postinst/prerm/postrm), cargar la extensión desde el AppImage, Windows y Mac.
+
+## Windows (versión 0.9.5)
+- `herramientas/construir-base-windows.sh`: descarga Helium 0.22.7.1 para Windows (huella fijada) y le pone la marca. `marca.py` usa otros identificadores de logos en Windows (se ubicaron por tamaño y color).
+- `herramientas/construir-windows.sh` → `oweefly-VERSION-windows-x64-setup.exe` (NSIS, `herramientas/windows/oweefly.nsi`, por usuario, sin administrador) y `...-portable.zip` (con `oweefly.bat`).
+- La política de extensión NO sirve en Windows: Helium lee `HKCU\\Software\\Policies\\Helium`, pero en un equipo que no es de empresa solo deja instalar por política extensiones de la tienda («not detected as enterprise managed»). No se evita esa protección: la extensión y el tema se cargan con `--load-extension` desde los accesos directos.
+- `pruebas/windows/smoke.mjs` (Windows real de GitHub Actions): instala en silencio, arranca, comprueba que la extensión carga y responde, abre su panel y desinstala. Flujo `probar-windows.yml` para repetirla sola con los paquetes de una ejecución anterior.
+- El flujo `release.yml` ahora tiene tres trabajos: `linux` (arma todo), `windows` (prueba el instalador) y `publicar` (solo con etiqueta y si pasaron los dos).
+- Sin probar: aviso de extensión de desarrollador en la ventana real, Widevine, navegador predeterminado, firma del instalador (SmartScreen avisa), actualizaciones, y la pizarra de escritorio no existe en Windows.
