@@ -240,3 +240,12 @@ en `helium://extensions`; el navegador puede seguir usando una copia antigua del
 - `herramientas/instalar.sh` (lanzador en el menú con `~/.config/oweefly`, sandbox AppArmor si hace falta, extensión fija, pizarra; `--sin-sistema`, `--quitar`) y `herramientas/empaquetar.sh` → `dist/oweefly-0.9.3-linux-x64.tar.gz` (179 MB, sin perfil ni clave). Probado extrayendo en una carpeta temporal: instala los lanzadores y arranca.
 - Cuidado: `instalar.sh --quitar` actúa sobre /etc aunque HOME sea otro; no ejecutarlo en pruebas.
 - Sin probar: instalación completa con sudo desde el paquete, Windows/Mac, 2 monitores en la pizarra, reproducción protegida real.
+
+## Instaladores .deb y AppImage, y publicación automática (versión 0.9.4)
+- `herramientas/construir-base.sh`: descarga Helium 0.22.7.1 (huella SHA-256 fijada) y le pone la marca con `marca.py`.
+- `herramientas/construir-paquetes.sh [deb|appimage|todo]` → `dist/oweefly_VERSION_amd64.deb` y `dist/oweefly-VERSION-x86_64.AppImage`.
+  - `.deb`: programa en `/opt/oweefly/app`, extensión fija por política y perfil de AppArmor generados en `postinst` (solo si el sistema restringe el sandbox), se quitan en `prerm`/`postrm`.
+  - AppImage: sin extensión fija ni sandbox en Ubuntu 23.10+/KDE neon salvo `--sin-sandbox`; pizarra con `--pizarra`.
+  - `appimagetool` 1.9.1 y su runtime fijados por SHA-256 (tomada de la primera descarga).
+- `.github/workflows/release.yml`: al subir una etiqueta `v*` arma `.tar.gz`, `.deb` y AppImage y los publica en Releases. La clave de la extensión está en el secreto `CLAVE_EXTENSION`. A mano (`workflow_dispatch`) solo deja los archivos como descargable.
+- Sin probar: instalar el `.deb` de verdad (postinst/prerm/postrm), cargar la extensión desde el AppImage, Windows y Mac.
