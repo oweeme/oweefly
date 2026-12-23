@@ -10,6 +10,16 @@ Navegador ligero y multiplataforma de oweeme (Héctor Martínez). Base: [Helium]
 - **Modo presentación** (cursor resaltado, clics, teclas, dibujo, ocultar zonas) y una **pizarra de escritorio** aparte para dibujar sobre cualquier programa.
 - Contraseña del panel y copia de seguridad de notas/tareas/fragmentos.
 
+## Instalar (Windows 10/11, 64 bits)
+Descarga desde [Releases](https://github.com/oweeme/oweefly/releases):
+- **`oweefly-VERSION-windows-x64-setup.exe`**: instalador para tu usuario, sin permisos de administrador. Crea accesos directos en el menú Inicio y el escritorio y un desinstalador en «Aplicaciones instaladas». Tu perfil queda en `%LOCALAPPDATA%\oweefly` y no se borra al desinstalar.
+- **`oweefly-VERSION-windows-x64-portable.zip`**: descomprime y abre `oweefly.bat`.
+
+Notas de Windows:
+- El instalador no está firmado: SmartScreen avisará. Pulsa «Más información» → «Ejecutar de todos modos».
+- Abre oweefly siempre con su acceso directo (o `oweefly.bat`): ese acceso carga la extensión del panel. Windows solo permite instalar extensiones ajenas a la tienda por política en equipos de empresa, así que aquí no es una extensión fija.
+- Sin probar a mano: cómo se ve el aviso de extensión de desarrollador, la pizarra de escritorio (solo existe en Linux), Widevine (Netflix/Udemy) ni ser el navegador predeterminado. La prueba automática en Windows comprueba que instala, arranca, carga la extensión y desinstala.
+
 ## Instalar (Linux)
 Descarga desde [Releases](https://github.com/oweeme/oweefly/releases):
 - **`.deb`** (recomendado): `sudo apt install ./oweefly_VERSION_amd64.deb`. Deja la extensión fija y el sandbox configurado. Se quita con `sudo apt remove oweefly`.
