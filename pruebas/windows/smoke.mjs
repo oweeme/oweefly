@@ -62,7 +62,7 @@ for (const f of ['chrome.exe', 'oweefly.crx', 'actualizacion.xml', 'desinstalar.
 }
 const xml = fs.existsSync(path.join(dir, 'actualizacion.xml')) ? fs.readFileSync(path.join(dir, 'actualizacion.xml'), 'utf8') : '';
 ok(xml.includes(`version='${version}'`) && /codebase='file:\/\/\/[A-Za-z]:\//.test(xml), 'actualizacion.xml apunta al .crx con la versión', xml);
-const pol = reg('query', 'HKCU\\Software\\Policies\\Chromium', '/v', 'ExtensionSettings');
+const pol = reg('query', 'HKCU\\Software\\Policies\\Helium', '/v', 'ExtensionSettings');
 ok(pol.stdout.includes(ID) && pol.stdout.includes('force_installed'), 'política de la extensión escrita en el registro', pol.stdout + pol.stderr);
 ok(reg('query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\oweefly').status === 0, 'aparece en «Aplicaciones instaladas»');
 
@@ -81,7 +81,7 @@ if (!ext) {
   // Diagnóstico: ¿funciona con la política de máquina (HKLM, pide administrador)?
   const valor = (pol.stdout.match(/REG_SZ\s+(\{.*\})/) || [])[1];
   if (valor) {
-    const w = reg('add', 'HKLM\\Software\\Policies\\Chromium', '/v', 'ExtensionSettings', '/t', 'REG_SZ', '/d', valor, '/f');
+    const w = reg('add', 'HKLM\\Software\\Policies\\Helium', '/v', 'ExtensionSettings', '/t', 'REG_SZ', '/d', valor, '/f');
     console.log('(diagnóstico) política en HKLM:', w.status === 0 ? 'escrita' : 'no se pudo: ' + w.stderr);
     const perfil2 = fs.mkdtempSync(path.join(os.tmpdir(), 'oweefly-perfil2-'));
     const nav2 = arrancar(perfil2);
@@ -91,7 +91,7 @@ if (!ext) {
     if (!e2) console.log('--- chrome://policy (HKLM) ---\n' + (await textoDePagina('chrome://policy')).slice(0, 2500));
     spawnSync('taskkill', ['/PID', String(nav2.pid), '/T', '/F']);
     await esperar(2000);
-    reg('delete', 'HKLM\\Software\\Policies\\Chromium', '/v', 'ExtensionSettings', '/f');
+    reg('delete', 'HKLM\\Software\\Policies\\Helium', '/v', 'ExtensionSettings', '/f');
     try { fs.rmSync(perfil2, { recursive: true, force: true }); } catch {}
   }
 } else {
@@ -104,7 +104,7 @@ if (!ext) {
 const des = spawnSync(path.join(dir, 'desinstalar.exe'), ['/S', `_?=${dir}`], { encoding: 'utf8' });
 ok(des.status === 0, 'desinstalación silenciosa termina bien', `código ${des.status}`);
 ok(!fs.existsSync(path.join(dir, 'chrome.exe')), 'la desinstalación borra el navegador');
-ok(reg('query', 'HKCU\\Software\\Policies\\Chromium', '/v', 'ExtensionSettings').status !== 0, 'la desinstalación quita la política');
+ok(reg('query', 'HKCU\\Software\\Policies\\Helium', '/v', 'ExtensionSettings').status !== 0, 'la desinstalación quita la política');
 ok(reg('query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\oweefly').status !== 0, 'la desinstalación quita la entrada de «Aplicaciones»');
 try { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(perfil, { recursive: true, force: true }); } catch {}
 

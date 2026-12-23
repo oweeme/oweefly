@@ -86,7 +86,7 @@ Section "oweefly"
   FileWrite $1 "  </app>$\r$\n"
   FileWrite $1 "</gupdate>$\r$\n"
   FileClose $1
-  WriteRegStr HKCU "Software\Policies\Chromium" "ExtensionSettings" '{"${ID}":{"installation_mode":"force_installed","update_url":"file:///$0/actualizacion.xml?v=${VERSION}","override_update_url":true,"toolbar_pin":"force_pinned"}}'
+  WriteRegStr HKCU "Software\Policies\Helium" "ExtensionSettings" '{"${ID}":{"installation_mode":"force_installed","update_url":"file:///$0/actualizacion.xml?v=${VERSION}","override_update_url":true,"toolbar_pin":"force_pinned"}}'
 
   ; Accesos directos (el perfil queda en %LOCALAPPDATA%\oweefly; solo el tema se carga a mano)
   CreateShortcut "$SMPROGRAMS\oweefly.lnk" "$INSTDIR\chrome.exe" '--user-data-dir="$LOCALAPPDATA\oweefly" --load-extension="$INSTDIR\tema"' "$INSTDIR\oweefly.ico"
@@ -111,8 +111,8 @@ Section "Uninstall"
   ${IfNot} ${FileExists} "$INSTDIR\chrome.exe"
     Abort "No parece una carpeta de oweefly; no se borra nada."
   ${EndIf}
-  DeleteRegValue HKCU "Software\Policies\Chromium" "ExtensionSettings"
-  DeleteRegKey /ifempty HKCU "Software\Policies\Chromium"
+  DeleteRegValue HKCU "Software\Policies\Helium" "ExtensionSettings"
+  DeleteRegKey /ifempty HKCU "Software\Policies\Helium"
   Delete "$SMPROGRAMS\oweefly.lnk"
   Delete "$DESKTOP\oweefly.lnk"
   DeleteRegKey HKCU "${CLAVE_DESINSTALAR}"
