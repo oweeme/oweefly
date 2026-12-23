@@ -53,8 +53,10 @@ let prefs0 = null;
 try { prefs0 = JSON.parse(fs.readFileSync(path.join(perfil, 'Default', 'Preferences'), 'utf8')); } catch (e) { ok(false, 'la bienvenida escribe un JSON válido', String(e)); }
 if (prefs0) {
   ok(prefs0.helium?.browser?.layout === 2 && prefs0.helium.browser.vertical_right_aligned === true, 'la bienvenida deja el diseño vertical');
-  ok(prefs0.default_search_provider_data?.template_url_data?.short_name === 'Kagi' && prefs0.default_search_provider_data.template_url_data.url.startsWith('https://kagi.com'), 'la bienvenida deja Kagi como buscador', JSON.stringify(prefs0.default_search_provider ?? null) + ' ' + JSON.stringify(Object.keys(prefs0)));
-  ok(Array.isArray(prefs0.default_search_provider_data?.template_url_data?.input_encodings) && prefs0.extensions?.pinned_extensions?.[0] === ID, 'las listas y la extensión fijada se conservan');
+  // En Windows Helium guarda el buscador elegido como identificador (los datos completos van en otra base de datos)
+  const kagi = JSON.parse(fs.readFileSync(path.join(dir, 'herramientas', 'buscadores.json'), 'utf8')).kagi;
+  ok(prefs0.default_search_provider?.guid === kagi.guid, 'la bienvenida deja Kagi como buscador (lo guarda el propio navegador)', JSON.stringify(prefs0.default_search_provider ?? null));
+  ok(prefs0.extensions?.pinned_extensions?.[0] === ID, 'la extensión fijada en la barra se conserva');
 }
 const bien2 = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(dir, 'herramientas', 'configurar-inicial.ps1'),
   '-Perfil', perfil, '-Silencioso', '-Diseno', 'clasico', '-Buscador', 'google'], { encoding: 'utf8' });
