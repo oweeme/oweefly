@@ -1,12 +1,12 @@
 // Prueba con el navegador real: la bienvenida deja elegidos el diseño y el buscador y Helium los respeta.
-// Uso: node pruebas/configurar_navegador.mjs [RUTA_AL_NAVEGADOR]
+// Uso: node pruebas/e2e/configurar_navegador.mjs [RUTA_AL_NAVEGADOR]
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const navegador = process.argv[2] || path.join(raiz, 'base', 'oweefly-prueba', 'helium');
 const puerto = 9577;
 const esp = (ms) => new Promise((r) => setTimeout(r, ms));

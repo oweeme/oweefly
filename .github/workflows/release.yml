@@ -42,7 +42,7 @@ jobs:
 
       - name: Pruebas con el navegador (extremo a extremo y bienvenida)
         run: |
-          node pruebas/configurar_navegador.mjs
+          node pruebas/e2e/configurar_navegador.mjs
           pruebas/e2e/ejecutar.sh
 
       - name: Clave de la extensión (secreto)
