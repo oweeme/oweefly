@@ -16,6 +16,41 @@ const ok = (c, m, extra = '') => { console.log(`${c ? 'OK  ' : 'FALLA'} ${m}${!c
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const reg = (...a) => spawnSync('reg', a, { encoding: 'utf8' });
 
+async function textoDePagina(url) {
+  try {
+    const t = await (await fetch(`http://127.0.0.1:${puerto}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' })).json();
+    await esperar(4000);
+    const ws = new WebSocket(t.webSocketDebuggerUrl);
+    await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+    const res = await new Promise((r) => {
+      ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id === 1) r(d.result?.result?.value ?? JSON.stringify(d)); };
+      ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: 'document.body.innerText', returnByValue: true } }));
+    });
+    ws.close();
+    return String(res);
+  } catch (e) { return 'no se pudo leer ' + url + ': ' + e; }
+}
+function arrancar(carpetaPerfil) {
+  const a = ['--headless=new', `--user-data-dir=${carpetaPerfil}`, `--remote-debugging-port=${puerto}`, '--no-first-run',
+    '--disable-gpu', `--load-extension=${path.join(dir, 'tema')}`, 'about:blank'];
+  return spawn(path.join(dir, 'chrome.exe'), a, { stdio: 'ignore' });
+}
+async function esperarNavegador() {
+  for (let i = 0; i < 60; i++) {
+    await esperar(1000);
+    try { return await (await fetch(`http://127.0.0.1:${puerto}/json/version`)).json(); } catch {}
+  }
+  return null;
+}
+async function esperarExtension(carpetaPerfil, seg) {
+  const c = path.join(carpetaPerfil, 'Default', 'Extensions', ID);
+  for (let i = 0; i < seg; i++) {
+    if (fs.existsSync(c)) { const e = fs.readdirSync(c).find((d) => d.startsWith(version + '_')); if (e) return e; }
+    await esperar(1000);
+  }
+  return null;
+}
+
 if (!fs.existsSync(instalador) || !version) { console.error('Falta el instalador:', instalador); process.exit(2); }
 console.log('Instalador:', instalador, '| versión', version);
 
@@ -32,29 +67,38 @@ ok(pol.stdout.includes(ID) && pol.stdout.includes('force_installed'), 'política
 ok(reg('query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\oweefly').status === 0, 'aparece en «Aplicaciones instaladas»');
 
 // 2. Arrancar el navegador instalado (sin ventana) con los mismos argumentos que el acceso directo
-const args = ['--headless=new', `--user-data-dir=${perfil}`, `--remote-debugging-port=${puerto}`, '--no-first-run',
-  '--disable-gpu', `--load-extension=${path.join(dir, 'tema')}`, 'about:blank'];
-const nav = spawn(path.join(dir, 'chrome.exe'), args, { stdio: 'ignore' });
-let info = null;
-for (let i = 0; i < 60 && !info; i++) {
-  await esperar(1000);
-  try { info = await (await fetch(`http://127.0.0.1:${puerto}/json/version`)).json(); } catch {}
-}
+const nav = arrancar(perfil);
+const info = await esperarNavegador();
 ok(info && /^Chrome\/\d+/.test(info.Browser), 'el navegador instalado arranca', info ? info.Browser : 'no respondió');
 
 // 3. La extensión llega al perfil por política
-const carpetaExt = path.join(perfil, 'Default', 'Extensions', ID);
-let ext = null;
-for (let i = 0; i < 90 && !ext; i++) {
-  if (fs.existsSync(carpetaExt)) ext = fs.readdirSync(carpetaExt).find((d) => d.startsWith(version + '_'));
-  if (!ext) await esperar(1000);
+let ext = await esperarExtension(perfil, 60);
+ok(!!ext, `la extensión ${version} se instala por política de usuario (HKCU) en un perfil nuevo`);
+if (!ext) {
+  console.log('--- chrome://policy ---\n' + (await textoDePagina('chrome://policy')).slice(0, 2500));
+  spawnSync('taskkill', ['/PID', String(nav.pid), '/T', '/F']);
+  await esperar(2000);
+  // Diagnóstico: ¿funciona con la política de máquina (HKLM, pide administrador)?
+  const valor = (pol.stdout.match(/REG_SZ\s+(\{.*\})/) || [])[1];
+  if (valor) {
+    const w = reg('add', 'HKLM\\Software\\Policies\\Chromium', '/v', 'ExtensionSettings', '/t', 'REG_SZ', '/d', valor, '/f');
+    console.log('(diagnóstico) política en HKLM:', w.status === 0 ? 'escrita' : 'no se pudo: ' + w.stderr);
+    const perfil2 = fs.mkdtempSync(path.join(os.tmpdir(), 'oweefly-perfil2-'));
+    const nav2 = arrancar(perfil2);
+    await esperarNavegador();
+    const e2 = await esperarExtension(perfil2, 60);
+    console.log(`(diagnóstico) con HKLM la extensión ${e2 ? 'SÍ' : 'NO'} se instala`);
+    if (!e2) console.log('--- chrome://policy (HKLM) ---\n' + (await textoDePagina('chrome://policy')).slice(0, 2500));
+    spawnSync('taskkill', ['/PID', String(nav2.pid), '/T', '/F']);
+    await esperar(2000);
+    reg('delete', 'HKLM\\Software\\Policies\\Chromium', '/v', 'ExtensionSettings', '/f');
+    try { fs.rmSync(perfil2, { recursive: true, force: true }); } catch {}
+  }
+} else {
+  ok(fs.existsSync(path.join(perfil, 'Default', 'Extensions', ID, ext, 'manifest.json')), 'la extensión instalada tiene su manifest');
+  spawnSync('taskkill', ['/PID', String(nav.pid), '/T', '/F']);
+  await esperar(2000);
 }
-ok(!!ext, `la extensión ${version} se instala por política en un perfil nuevo`,
-  fs.existsSync(path.join(perfil, 'Default')) ? 'Contenido de Default: ' + fs.readdirSync(path.join(perfil, 'Default')).join(', ') : 'no hay perfil');
-if (ext) ok(fs.existsSync(path.join(carpetaExt, ext, 'manifest.json')), 'la extensión instalada tiene su manifest');
-
-spawnSync('taskkill', ['/PID', String(nav.pid), '/T', '/F']);
-await esperar(2000);
 
 // 4. Desinstalar en silencio (_?= hace que espere a terminar)
 const des = spawnSync(path.join(dir, 'desinstalar.exe'), ['/S', `_?=${dir}`], { encoding: 'utf8' });

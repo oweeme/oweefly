@@ -1,0 +1,33 @@
+name: Probar Windows
+
+# Repite solo la prueba de Windows usando los paquetes de una ejecución anterior del flujo «Release».
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Número de la ejecución de «Release» con los paquetes"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bajar los paquetes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ inputs.run_id }} --repo ${{ github.repository }} -n oweefly-paquetes -D dist
+      - name: Instalar, abrir, comprobar la extensión y desinstalar
+        shell: pwsh
+        run: |
+          $f = (Get-ChildItem dist\*-windows-x64-setup.exe).FullName
+          node pruebas/windows/smoke.mjs $f
