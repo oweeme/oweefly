@@ -100,14 +100,15 @@ function Elegir-Buscador($perfil, $nombre) {
     Start-Sleep -Seconds 4
     $js = "(async()=>{function* t(n){yield n;if(n.shadowRoot)for(const c of n.shadowRoot.children)yield* t(c);for(const c of n.children||[])yield* t(c)};" +
       "const f=q=>{for(const e of t(document.body))if(q(e))return e;return null};const x=e=>(e.innerText||e.textContent||'').trim();const esp=ms=>new Promise(r=>setTimeout(r,ms));" +
-      "const b=f(e=>e.tagName==='CR-BUTTON'&&x(e)==='Change');if(!b)return 'ERR sin Change';b.click();await esp(1500);" +
-      "const op=f(e=>e.tagName==='CR-RADIO-BUTTON'&&x(e)===" + ($nombre | ConvertTo-Json -Compress) + ");if(!op)return 'ERR sin opcion';op.click();await esp(500);" +
-      "const ok=f(e=>e.tagName==='CR-BUTTON'&&x(e)==='Set as default');if(!ok)return 'ERR sin boton';ok.click();await esp(1500);return 'ok';})()"
+      "const espera=async q=>{let e=null;for(let i=0;i<40&&!e;i++){e=f(q);if(!e)await esp(500)}return e};" +
+      "const b=await espera(e=>e.tagName==='CR-BUTTON'&&x(e)==='Change');if(!b)return 'ERR sin Change';b.click();" +
+      "const op=await espera(e=>e.tagName==='CR-RADIO-BUTTON'&&x(e)===" + ($nombre | ConvertTo-Json -Compress) + ");if(!op)return 'ERR sin opcion';op.click();await esp(500);" +
+      "const ok=await espera(e=>e.tagName==='CR-BUTTON'&&x(e)==='Set as default');if(!ok)return 'ERR sin boton';ok.click();await esp(2000);return 'ok';})()"
     $ws = New-Object System.Net.WebSockets.ClientWebSocket
-    $ws.ConnectAsync([uri]$t.webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait()
+    $null = $ws.ConnectAsync([uri]$t.webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait(15000)
     $msg = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $js; returnByValue = $true; awaitPromise = $true } } | ConvertTo-Json -Depth 5 -Compress
     $bytes = [Text.Encoding]::UTF8.GetBytes($msg)
-    $ws.SendAsync((New-Object 'System.ArraySegment[byte]' -ArgumentList (, $bytes)), [System.Net.WebSockets.WebSocketMessageType]::Text, $true, [Threading.CancellationToken]::None).Wait()
+    $null = $ws.SendAsync((New-Object 'System.ArraySegment[byte]' -ArgumentList (, $bytes)), [System.Net.WebSockets.WebSocketMessageType]::Text, $true, [Threading.CancellationToken]::None).Wait(15000)
     $buf = New-Object byte[] 65536
     $res = ''
     do {
@@ -116,7 +117,7 @@ function Elegir-Buscador($perfil, $nombre) {
     } until ($r.EndOfMessage)
     $ws.Dispose()
     Start-Sleep -Seconds 2
-    if ($res -notmatch '"value":"ok"') { Write-Output "oweefly: no se pudo elegir el buscador ($res)"; return $false }
+    if ($res -notmatch '"value":"ok"') { Write-Host "oweefly: intento fallido al elegir el buscador ($res)"; return $false }
     return $true
   } finally {
     & taskkill /PID $p.Id /T /F 2>&1 | Out-Null
@@ -155,6 +156,10 @@ if ($existe) {
 }
 # El buscador: DuckDuckGo ya es el de fábrica, no hace falta tocar nada en un perfil nuevo
 if ($b -and -not ($Buscador -eq 'duckduckgo' -and $estado -eq 'creado')) {
-  if (-not (Elegir-Buscador $Perfil $b['nombre'])) { Write-Output 'oweefly: el buscador se queda el de fábrica (podrás cambiarlo en Ajustes).' }
+  $listo = $false
+  for ($intento = 1; $intento -le 3 -and -not $listo; $intento++) {
+    $listo = [bool](Elegir-Buscador $Perfil $b['nombre'] | Select-Object -Last 1)
+  }
+  if (-not $listo) { Write-Host 'oweefly: el buscador se queda el de fábrica (podrás cambiarlo en Ajustes).' }
 }
-Write-Output "oweefly: $estado | diseño: $(if ($Diseno) { $Diseno } else { 'de fábrica' }) | buscador: $(if ($Buscador) { $Buscador } else { 'de fábrica' })"
+Write-Host "oweefly: $estado | diseño: $(if ($Diseno) { $Diseno } else { 'de fábrica' }) | buscador: $(if ($Buscador) { $Buscador } else { 'de fábrica' })"
