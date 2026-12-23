@@ -50,6 +50,16 @@ Section "oweefly"
   CreateShortcut "$SMPROGRAMS\oweefly.lnk" "$INSTDIR\chrome.exe" '--user-data-dir="$LOCALAPPDATA\oweefly" --load-extension="$INSTDIR\prueba,$INSTDIR\tema"' "$INSTDIR\oweefly.ico"
   CreateShortcut "$DESKTOP\oweefly.lnk" "$INSTDIR\chrome.exe" '--user-data-dir="$LOCALAPPDATA\oweefly" --load-extension="$INSTDIR\prueba,$INSTDIR\tema"' "$INSTDIR\oweefly.ico"
 
+  ; Para cambiar el diseño o el buscador más adelante (con oweefly cerrado)
+  CreateShortcut "$SMPROGRAMS\oweefly - Elegir diseño y buscador.lnk" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\herramientas\configurar-inicial.ps1" -Perfil "$LOCALAPPDATA\oweefly" -Forzar' "$INSTDIR\oweefly.ico"
+
+  ; Bienvenida: elegir el diseño y el buscador la primera vez (no en instalaciones silenciosas ni si ya hay perfil)
+  ${IfNot} ${Silent}
+    ${IfNot} ${FileExists} "$LOCALAPPDATA\oweefly\Default\Preferences"
+      ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\herramientas\configurar-inicial.ps1" -Perfil "$LOCALAPPDATA\oweefly"'
+    ${EndIf}
+  ${EndIf}
+
   WriteUninstaller "$INSTDIR\desinstalar.exe"
   WriteRegStr HKCU "Software\oweefly" "Dir" "$INSTDIR"
   WriteRegStr HKCU "${CLAVE_DESINSTALAR}" "DisplayName" "oweefly"
@@ -71,6 +81,7 @@ Section "Uninstall"
   ${EndIf}
   Delete "$SMPROGRAMS\oweefly.lnk"
   Delete "$DESKTOP\oweefly.lnk"
+  Delete "$SMPROGRAMS\oweefly - Elegir diseño y buscador.lnk"
   DeleteRegKey HKCU "${CLAVE_DESINSTALAR}"
   DeleteRegKey HKCU "Software\oweefly"
   RMDir /r "$INSTDIR"

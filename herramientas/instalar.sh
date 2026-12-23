@@ -48,10 +48,13 @@ Terminal=false
 StartupWMClass=oweefly
 Categories=Network;WebBrowser;
 MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
-Actions=nueva-ventana;
+Actions=nueva-ventana;configurar;
 [Desktop Action nueva-ventana]
 Name=Nueva ventana
 Exec=env OWEEFLY_PERFIL=$perfil "$raiz/oweefly" --new-window
+[Desktop Action configurar]
+Name=Elegir diseño y buscador
+Exec=env OWEEFLY_PERFIL=$perfil "$raiz/oweefly" --configurar
 DESKTOP
 
 # 4. Pizarra de escritorio (necesita PySide6; si no está, solo se avisa).

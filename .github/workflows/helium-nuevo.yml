@@ -1,0 +1,58 @@
+name: Vigilar Helium
+
+# Cada semana mira si Helium publicó una versión nueva. Si la hay, prepara el cambio en una rama,
+# abre una solicitud de cambios (PR) y lanza las pruebas (Linux y Windows) sobre esa rama.
+# No publica nada: tú revisas el PR, lo aceptas y subes la etiqueta de versión.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+  issues: write
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ¿Hay una versión nueva de Helium?
+        id: comparar
+        run: |
+          nueva=$(curl -fsSL https://api.github.com/repos/imputnet/helium-linux/releases/latest | python3 -c "import sys,json;print(json.load(sys.stdin)['tag_name'])")
+          actual=$(sed -n 's/^HELIUM=//p' herramientas/construir-base.sh)
+          echo "actual=$actual nueva=$nueva"
+          echo "nueva=$nueva" >> "$GITHUB_OUTPUT"
+          if [ "$nueva" != "$actual" ] && [ "$(printf '%s\n%s\n' "$actual" "$nueva" | sort -V | tail -1)" = "$nueva" ]; then
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preparar la rama con la versión nueva
+        if: steps.comparar.outputs.hay == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUEVA: ${{ steps.comparar.outputs.nueva }}
+        run: |
+          rama="helium-$NUEVA"
+          if git ls-remote --exit-code --heads origin "$rama" >/dev/null 2>&1; then echo "Ya existe $rama"; exit 0; fi
+          herramientas/actualizar-helium.sh "$NUEVA"
+          git config user.name "oweefly-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$rama"
+          git commit -am "Helium $NUEVA"
+          git push origin "$rama"
+          gh pr create --base main --head "$rama" --title "Helium $NUEVA" --body "Versión nueva de Helium ($NUEVA). Cambia las versiones y huellas fijadas en \`construir-base.sh\` y \`construir-base-windows.sh\`.
+
+          Se lanzó el flujo «Release» sobre esta rama: arma los paquetes y prueba el instalador en Windows. Antes de aceptar:
+          - Que el flujo termine en verde.
+          - Que \`herramientas/extraer-buscadores.mjs\` siga sacando los 8 buscadores (la lista puede cambiar).
+          - Mirar el navegador a mano: logo, diseño y bienvenida.
+
+          Para publicar: sube la versión en \`prueba/manifest.json\` y la etiqueta \`vX.Y.Z\`." || gh issue create --title "Helium $NUEVA disponible" --body "Hay una versión nueva de Helium ($NUEVA). Ejecuta \`herramientas/actualizar-helium.sh $NUEVA\` y revisa los resultados. (No se pudo abrir el PR; la rama \`$rama\` ya está subida.)"
+          gh workflow run release.yml --ref "$rama"

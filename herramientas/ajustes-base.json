@@ -1,0 +1,7 @@
+{
+ "helium": {"browser": {"layout": 0}},
+ "side_panel": {"is_right_aligned": true},
+ "browser": {"show_home_button": false},
+ "session": {"restore_on_startup": 1},
+ "extensions": {"pinned_extensions": ["kmnjoeidihghljjfipmhkcbfhhoblpnm"]}
+}

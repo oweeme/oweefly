@@ -1,6 +1,7 @@
 import "./espacios-fondo.js";
 import "./captura-fondo.js";
 import "./presentacion-fondo.js";
+import "./novedades-fondo.js";
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 

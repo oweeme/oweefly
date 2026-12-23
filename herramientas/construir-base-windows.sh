@@ -3,8 +3,8 @@
 # Se puede ejecutar desde Linux (lo usa GitHub Actions). Necesita curl, unzip y python3 con Pillow y brotli.
 set -eu
 raiz=$(dirname "$(dirname "$(readlink -f "$0")")")
-HELIUM=0.22.7.1
-SHA256=3e78fd83315fd12c8e65ff6860eaf0af6e6e470ad045de15e79037f19145b449
+HELIUM=0.23.4.1
+SHA256=62efd7189eb74c92493050660934dfdd51e1bd83a2343a3f3d38e5eebaacbb25
 zip="helium_${HELIUM}_x64-windows.zip"
 base=${1:-$raiz/base}
 mkdir -p "$base"

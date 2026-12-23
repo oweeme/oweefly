@@ -29,14 +29,21 @@ jobs:
           NEEDRESTART_MODE: a
         run: |
           sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends python3-pil python3-brotli xz-utils squashfs-tools fakeroot nsis zip unzip \
+          sudo apt-get install -y --no-install-recommends python3-pil python3-brotli xz-utils squashfs-tools fakeroot nsis zip unzip ffmpeg \
             libnss3 libgbm1 libasound2t64 libatk-bridge2.0-0t64 libgtk-3-0t64 libxkbcommon0 libxdamage1 libxrandr2
 
       - name: Pruebas unitarias
-        run: node --test pruebas/*.mjs
+        run: |
+          node --test pruebas/*.mjs
+          python3 pruebas/configurar_test.py
 
       - name: Navegador base (Helium con la marca de oweefly)
         run: herramientas/construir-base.sh
+
+      - name: Pruebas con el navegador (extremo a extremo y bienvenida)
+        run: |
+          node pruebas/configurar_navegador.mjs
+          pruebas/e2e/ejecutar.sh
 
       - name: Clave de la extensión (secreto)
         env:

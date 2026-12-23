@@ -36,13 +36,31 @@ console.log('Instalador:', instalador, '| versión', version);
 // 1. Instalar en silencio (sin permisos de administrador)
 const inst = spawnSync(instalador, ['/S', `/D=${dir}`], { encoding: 'utf8' });
 ok(inst.status === 0, 'instalación silenciosa termina bien', `código ${inst.status} ${inst.error || ''}`);
-for (const f of ['chrome.exe', 'desinstalar.exe', 'oweefly.ico', 'LICENSE', 'prueba\\manifest.json', 'tema\\manifest.json']) {
+for (const f of ['chrome.exe', 'desinstalar.exe', 'oweefly.ico', 'LICENSE', 'herramientas\\configurar-inicial.ps1', 'herramientas\\buscadores.json', 'prueba\\manifest.json', 'tema\\manifest.json']) {
   ok(fs.existsSync(path.join(dir, f)), `existe ${f}`);
 }
 const man = path.join(dir, 'prueba', 'manifest.json');
 const mv = fs.existsSync(man) ? JSON.parse(fs.readFileSync(man, 'utf8')).version : null;
 ok(mv === version, `la extensión instalada es la ${version}`, `manifest dice ${mv}`);
 ok(reg('query', claveDesinstalar).status === 0, 'aparece en «Aplicaciones instaladas»');
+
+// 1b. La bienvenida (PowerShell) deja elegidos diseño y buscador en un perfil nuevo
+const bien = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(dir, 'herramientas', 'configurar-inicial.ps1'),
+  '-Perfil', perfil, '-Silencioso', '-Diseno', 'vertical', '-Buscador', 'kagi'], { encoding: 'utf8' });
+ok(bien.status === 0, 'la bienvenida de Windows termina bien', bien.stdout + bien.stderr);
+let prefs0 = null;
+try { prefs0 = JSON.parse(fs.readFileSync(path.join(perfil, 'Default', 'Preferences'), 'utf8')); } catch (e) { ok(false, 'la bienvenida escribe un JSON válido', String(e)); }
+if (prefs0) {
+  ok(prefs0.helium?.browser?.layout === 2 && prefs0.helium.browser.vertical_right_aligned === true, 'la bienvenida deja el diseño vertical');
+  ok(prefs0.default_search_provider_data?.template_url_data?.short_name === 'Kagi' && prefs0.default_search_provider_data.template_url_data.url.startsWith('https://kagi.com'), 'la bienvenida deja Kagi como buscador');
+  ok(Array.isArray(prefs0.default_search_provider_data.template_url_data.input_encodings) && prefs0.extensions?.pinned_extensions?.[0] === ID, 'las listas y la extensión fijada se conservan');
+}
+const bien2 = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(dir, 'herramientas', 'configurar-inicial.ps1'),
+  '-Perfil', perfil, '-Silencioso', '-Diseno', 'clasico', '-Buscador', 'google'], { encoding: 'utf8' });
+ok(JSON.parse(fs.readFileSync(path.join(perfil, 'Default', 'Preferences'), 'utf8')).helium.browser.layout === 2, 'sin -Forzar no pisa un perfil que ya existe', bien2.stdout);
+const bien3 = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(dir, 'herramientas', 'configurar-inicial.ps1'),
+  '-Perfil', perfil, '-Silencioso', '-Diseno', 'vertical', '-Buscador', 'kagi', '-Forzar'], { encoding: 'utf8' });
+ok(bien3.status === 0, 'con -Forzar cambia un perfil existente', bien3.stdout + bien3.stderr);
 
 // 2. Arrancar como el acceso directo (sin ventana) y cargar la extensión de oweefly + el tema
 const args = ['--headless=new', `--user-data-dir=${perfil}`, `--remote-debugging-port=${puerto}`, '--no-first-run', '--disable-gpu',
@@ -66,6 +84,15 @@ if (sw) {
   const v = await evaluar(sw.webSocketDebuggerUrl, 'chrome.runtime.getManifest().version');
   ok(v === version, 'el proceso de fondo responde con la versión correcta', String(v));
 }
+
+// 3b. Helium respeta lo elegido en la bienvenida
+try {
+  const t = await (await fetch(`http://127.0.0.1:${puerto}/json/new?${encodeURIComponent('chrome://settings/search')}`, { method: 'PUT' })).json();
+  await esperar(4000);
+  const texto = await evaluar(t.webSocketDebuggerUrl, `(function w(n){let r='';if(n.nodeType===3)return n.textContent.trim()?n.textContent.trim()+'\\n':'';if(n.shadowRoot)for(const c of n.shadowRoot.childNodes)r+=w(c);for(const c of n.childNodes)r+=w(c);return r;})(document.body)`);
+  const l = String(texto).split('\n'); const i = l.findIndex((x) => x.startsWith('The search engine you choose'));
+  ok(i >= 0 && l[i + 1] === 'Kagi', 'Helium en Windows muestra Kagi como buscador elegido', i >= 0 ? l[i + 1] : String(texto).slice(0, 200));
+} catch (e) { ok(false, 'Helium muestra el buscador elegido', String(e)); }
 
 // 4. Abrir el panel de la extensión en una pestaña y comprobar que se dibuja
 try {

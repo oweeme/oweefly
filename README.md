@@ -10,6 +10,15 @@ Navegador ligero y multiplataforma de oweeme (Héctor Martínez). Base: [Helium]
 - **Modo presentación** (cursor resaltado, clics, teclas, dibujo, ocultar zonas) y una **pizarra de escritorio** aparte para dibujar sobre cualquier programa.
 - Contraseña del panel y copia de seguridad de notas/tareas/fragmentos.
 
+## Primer arranque: diseño y buscador
+La primera vez que abres un perfil nuevo, oweefly te pregunta cómo quieres ver el navegador (**Clásico**, **Compacto**, **Vertical** o **Dinámico**) y qué buscador usar (DuckDuckGo, Brave, Startpage, Ecosia, Qwant, Kagi, Bing o Google). Si cierras la ventana, se queda con Clásico y DuckDuckGo.
+- Para cambiarlo después (con oweefly cerrado): `oweefly --configurar` en Linux, el acceso «Elegir diseño y buscador» del menú Inicio en Windows o `oweefly.bat --configurar` en la versión portable. También se puede cambiar en Ajustes del navegador.
+- En Linux usa `kdialog` o `zenity` para las ventanas (si no hay ninguno, se usan los valores de fábrica). Para saltarla: `OWEEFLY_SIN_BIENVENIDA=1`.
+
+## Versiones nuevas
+- **De oweefly:** una vez al día el panel consulta github.com y, si hay una versión nueva, muestra un aviso con el enlace de descarga (se apaga en Panel > Ajustes). No se actualiza sola: se instala el paquete nuevo.
+- **De Helium:** cada semana un flujo de GitHub (`helium-nuevo.yml`) mira si hay versión nueva, abre un PR con el cambio y lanza las pruebas sobre esa rama. A mano: `herramientas/actualizar-helium.sh [VERSION]`, luego `rm -rf base/oweefly-prueba base/oweefly-win && herramientas/construir-base.sh && herramientas/construir-base-windows.sh`, `node herramientas/extraer-buscadores.mjs` y las pruebas.
+
 ## Instalar (Windows 10/11, 64 bits)
 Descarga desde [Releases](https://github.com/oweeme/oweefly/releases):
 - **`oweefly-VERSION-windows-x64-setup.exe`**: instalador para tu usuario, sin permisos de administrador. Crea accesos directos en el menú Inicio y el escritorio y un desinstalador en «Aplicaciones instaladas». Tu perfil queda en `%LOCALAPPDATA%\oweefly` y no se borra al desinstalar.

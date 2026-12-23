@@ -10,32 +10,32 @@ from PIL import Image
 import pak
 
 NOMBRE = b'oweefly'
-# Ajustes de fábrica de los perfiles nuevos. Diseño: 0 clásico, 1 compacto, 2 vertical.
-ID_EXTENSION = 'kmnjoeidihghljjfipmhkcbfhhoblpnm'   # fijo gracias a la "key" de prueba/manifest.json
-AJUSTES = {
-    'helium': {'browser': {'layout': 2, 'vertical_right_aligned': True}},
-    'side_panel': {'is_right_aligned': True},
-    'browser': {'show_home_button': False},
-    'session': {'restore_on_startup': 1},   # continuar donde lo dejaste
-    'extensions': {'pinned_extensions': [ID_EXTENSION]},
-}
+# Ajustes de fábrica de los perfiles nuevos: herramientas/ajustes-base.json (los comparte la bienvenida).
+# Diseño: 0 clásico (pestañas arriba y barra debajo), 1 compacto, 2 vertical, 3 dinámico.
+AJUSTES = json.loads((Path(__file__).parent / 'ajustes-base.json').read_text(encoding='utf-8'))
 FIRMA = ' oweefly by Héctor Martínez (oweeme), based on Helium.'.encode()
 FIRMA_ES = ' oweefly de Héctor Martínez (oweeme), basado en Helium.'.encode()
 CONSERVAR = re.compile(rb'Copyright|\xc2\xa9|Helium Authors|autores de Helium', re.I)
 SERVICIOS = re.compile(rb'Helium services|Helium push server|Helium will (fetch|proxy|automatically check|be able to connect)|'
                        rb'verified by Helium|development of Helium|Helium.{0,12}Terms|privacy policy|terms of use', re.I | re.S)
-LOGOS = {
-    'chrome_100_percent.pak': (15307, 15309),
-    'chrome_200_percent.pak': (15307, 15309),
-    'resources.pak': (15150, 15151, 15152, 15187, 15188, 41811),
-}
+PAKS_LOGO = ('chrome_100_percent.pak', 'chrome_200_percent.pak', 'resources.pak')
+AZUL_HELIUM = (95, 117, 219)   # color del logo de Helium: se reconoce por el color porque los números cambian entre versiones
 
-# En la versión de Windows los identificadores de los logos están corridos (se ubicaron por tamaño y color).
-LOGOS_WIN = {
-    'chrome_100_percent.pak': (15304, 15306),
-    'chrome_200_percent.pak': (15304, 15306),
-    'resources.pak': (15152, 15187, 15188, 15189, 15190, 41811),
-}
+def es_logo(dato):
+    """¿Es una imagen cuadrada pequeña del azul del logo de Helium?"""
+    if dato[:4] != b'\x89PNG':
+        return False
+    try:
+        im = Image.open(io.BytesIO(dato)).convert('RGBA')
+    except Exception:
+        return False
+    if im.width != im.height or im.width not in (16, 24, 32, 48, 64, 128, 256):
+        return False
+    px = [p for p in im.getdata() if p[3] > 200]
+    if len(px) < im.width * im.height // 4:
+        return False
+    media = [sum(p[i] for p in px) // len(px) for i in range(3)]
+    return all(abs(media[i] - AZUL_HELIUM[i]) <= 8 for i in range(3))
 
 def png(logo, tam):
     buf = io.BytesIO()
@@ -87,7 +87,7 @@ def main(origen, salida, ruta_logo):
         pak.escribir(f, enc, nuevo, alias)
 
     imagenes = dibujos = 0
-    for nombre, ids in (LOGOS_WIN if (salida / 'chrome.exe').exists() else LOGOS).items():
+    for nombre in PAKS_LOGO:
         enc, res, alias = pak.leer(salida / nombre)
         nuevo = []
         for rid, dato in res:
@@ -96,7 +96,7 @@ def main(origen, salida, ruta_logo):
                 plano, n = bienvenida(plano, logo)
                 if n:
                     dato, dibujos = pak.comprimir(plano, tipo), dibujos + n
-            if rid in ids:
+            if es_logo(dato):
                 dato = png(logo, Image.open(io.BytesIO(dato)).size)
                 imagenes += 1
             nuevo.append((rid, dato))

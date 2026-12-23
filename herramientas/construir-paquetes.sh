@@ -25,6 +25,7 @@ programa() {
   cp -a "$raiz/prueba" "$raiz/tema" "$d/"
   cp "$raiz/marca/oweefly-512.png" "$d/marca/"
   cp -a "$raiz/herramientas/pizarra" "$d/herramientas/"
+  cp "$raiz/herramientas/configurar-inicial.py" "$raiz/herramientas/buscadores.json" "$raiz/herramientas/ajustes-base.json" "$d/herramientas/"
   rm -rf "$d/herramientas/pizarra/__pycache__"
   cp "$raiz/oweefly" "$d/oweefly"
   cp "$raiz/LICENSE" "$raiz/README.md" "$d/" 2>/dev/null || true
@@ -63,11 +64,15 @@ Terminal=false
 StartupWMClass=oweefly
 Categories=Network;WebBrowser;
 MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
-Actions=nueva-ventana;
+Actions=nueva-ventana;configurar;
 
 [Desktop Action nueva-ventana]
 Name=Nueva ventana
 Exec=oweefly --new-window
+
+[Desktop Action configurar]
+Name=Elegir diseño y buscador
+Exec=oweefly --configurar
 D
   cat > "$r/usr/share/applications/oweefly-pizarra.desktop" <<'D'
 [Desktop Entry]

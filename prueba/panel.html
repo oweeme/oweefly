@@ -113,8 +113,12 @@
   #burbuja-ctl h3 { margin: 0; }
   #burbuja-mapa { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--borde); border-radius: 8px; background: var(--elevado); touch-action: none; cursor: crosshair; }
   #burbuja-punto { position: absolute; border-radius: 50%; border: 3px solid var(--acento); background: color-mix(in srgb, var(--acento) 25%, transparent); transform: translate(-50%, -50%); pointer-events: none; }
+  #novedad { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--elevado); border: 1px solid var(--acento); font-size: 13px; }
   #espacios-aviso { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--elevado); border: 1px solid var(--acento); }
 </style>
+<div id="novedad" hidden>
+  <span id="novedad-texto"></span> <a id="novedad-enlace" target="_blank" rel="noopener">Ver y descargar</a>
+</div>
 <nav role="tablist">
   <button role="tab" data-vista="espacios" title="Espacios" aria-label="Espacios"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
   <button role="tab" data-vista="apps" title="Apps" aria-label="Apps"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
@@ -287,6 +291,9 @@
   </div>
   <p id="bloq-mensaje" hidden></p>
   <p class="suave">Protege lo que se ve en este panel (notas, tareas, fragmentos, espacios). No bloquea las páginas web ni las pestañas abiertas, y se vuelve a pedir cada vez que abres oweefly. Si la olvidas, quita la contraseña borrando los datos de la extensión.</p>
+  <h3>Versiones nuevas</h3>
+  <label class="fila"><input type="checkbox" id="novedad-opcion"> Avisar de versiones nuevas de oweefly</label>
+  <p class="suave">Una vez al día consulta github.com para ver si hay una versión nueva (no envía nada tuyo). Actualizar es descargar el instalador nuevo desde el aviso.</p>
   <h3>Copia de seguridad</h3>
   <div class="fila"><button id="copia-exportar">Guardar copia</button></div>
   <input id="copia-archivo" type="file" accept="application/json,.json" aria-label="Elegir copia para restaurar">
@@ -324,4 +331,5 @@
 <script type="module" src="leer-ui.js"></script>
 <script type="module" src="bloqueo-ui.js"></script>
 <script type="module" src="copia-ui.js"></script>
+<script type="module" src="novedades-ui.js"></script>
 </html>

@@ -4,8 +4,8 @@
 # Necesita: curl, tar, xz, python3 con Pillow y brotli.
 set -eu
 raiz=$(dirname "$(dirname "$(readlink -f "$0")")")
-HELIUM=0.22.7.1
-SHA256=793ccefe1c1890230adcd8da7f7b2dc993ebb3ad60cd175921cdc5778207dccd
+HELIUM=0.23.4.1
+SHA256=05ecfa04c5a3297046156afccb72c3962d2108fa46d9566399e03a763d3fd3fa
 carpeta="helium-$HELIUM-x86_64_linux"
 base=${1:-$raiz/base}
 mkdir -p "$base"

@@ -22,6 +22,7 @@ rm -rf "$tmp/$nombre/marca/__pycache__"
 mkdir -p "$tmp/$nombre/herramientas"
 for f in instalar.sh instalar-politica.sh permitir-sandbox.sh widevine.sh; do cp "$raiz/herramientas/$f" "$tmp/$nombre/herramientas/"; done
 cp -a "$raiz/herramientas/pizarra" "$tmp/$nombre/herramientas/"
+cp "$raiz/herramientas/configurar-inicial.py" "$raiz/herramientas/buscadores.json" "$raiz/herramientas/ajustes-base.json" "$tmp/$nombre/herramientas/"
 cp "$raiz/oweefly" "$tmp/$nombre/"
 [ -f "$raiz/LICENSE" ] && cp "$raiz/LICENSE" "$tmp/$nombre/" || true
 [ -f "$raiz/README.md" ] && cp "$raiz/README.md" "$tmp/$nombre/" || true

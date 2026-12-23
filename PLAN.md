@@ -257,3 +257,13 @@ en `helium://extensions`; el navegador puede seguir usando una copia antigua del
 - `pruebas/windows/smoke.mjs` (Windows real de GitHub Actions): instala en silencio, arranca, comprueba que la extensión carga y responde, abre su panel y desinstala. Flujo `probar-windows.yml` para repetirla sola con los paquetes de una ejecución anterior.
 - El flujo `release.yml` ahora tiene tres trabajos: `linux` (arma todo), `windows` (prueba el instalador) y `publicar` (solo con etiqueta y si pasaron los dos).
 - Sin probar: aviso de extensión de desarrollador en la ventana real, Widevine, navegador predeterminado, firma del instalador (SmartScreen avisa), actualizaciones, y la pizarra de escritorio no existe en Windows.
+
+## Helium 0.23.4.1, bienvenida y avisos (versión 0.9.6)
+- Helium 0.22.7.1 → **0.23.4.1** (Chromium 159). Los números de los logos cambian entre versiones: `marca.py` ahora reconoce el logo de Helium por forma (cuadrado 16–256 px) y color (azul 95,117,219 ±8), con el mismo resultado que los números fijos en las dos versiones probadas. `herramientas/actualizar-helium.sh` fija versión y SHA-256 de Linux y Windows.
+- Diseño de fábrica: **Clásico** (`helium.browser.layout` 0; 1 compacto, 2 vertical, 3 dinámico). Ajustes de fábrica en `herramientas/ajustes-base.json`.
+- Bienvenida (`herramientas/configurar-inicial.py` en Linux con kdialog/zenity, `.ps1` con WinForms en Windows): escribe `Default/Preferences` ANTES del primer arranque; Helium respeta diseño y buscador (verificado leyendo la página de ajustes). En un perfil existente solo con `--forzar` y navegador cerrado. Datos de los 8 buscadores en `buscadores.json` (los saca `herramientas/extraer-buscadores.mjs` manejando chrome://settings; repetir con cada versión de Helium). Pruebas: `pruebas/configurar_test.py`, `pruebas/configurar_navegador.mjs`, y en Windows `pruebas/windows/smoke.mjs`.
+- No se usó `--extensions-on-chrome-urls` (dejaría a todas las extensiones tocar chrome://) ni se imitó un equipo «de empresa».
+- Aviso de versión nueva en el panel (`novedades-*.js`): una consulta diaria a la API de GitHub, desactivable.
+- `helium-nuevo.yml`: vigila Helium cada semana, abre PR y lanza las pruebas. Se activó en el repositorio «Allow GitHub Actions to create pull requests».
+- Pruebas con navegador (e2e + bienvenida) ahora también en el flujo Release.
+- Sin hacer: actualización automática sin intervención del usuario final (requiere repositorio apt firmado / actualizador de Windows), macOS, firma del instalador, quitar «helium://» y «gestionado por tu organización» (vienen del binario y de la política).

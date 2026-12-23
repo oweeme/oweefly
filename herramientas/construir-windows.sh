@@ -15,12 +15,19 @@ cp -a "$raiz/base/oweefly-win" "$src"
 cp -a "$raiz/prueba" "$raiz/tema" "$src/"
 cp "$raiz/marca/oweefly.ico" "$raiz/marca/oweefly-512.png" "$src/"
 cp "$raiz/LICENSE" "$raiz/README.md" "$src/"
+mkdir -p "$src/herramientas"
+cp "$raiz/herramientas/configurar-inicial.ps1" "$raiz/herramientas/buscadores.json" "$raiz/herramientas/ajustes-base.json" "$src/herramientas/"
 # Lanzador de la versión portable. En Windows la extensión se carga desde la carpeta (la política solo vale en equipos de empresa).
 cat > "$src/oweefly.bat" <<'BAT'
 @echo off
 rem oweefly portable: perfil en %LOCALAPPDATA%\oweefly (o donde diga OWEEFLY_PERFIL).
 set "PERFIL=%OWEEFLY_PERFIL%"
 if not defined PERFIL set "PERFIL=%LOCALAPPDATA%\oweefly"
+if /i "%~1"=="--configurar" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0herramientas\configurar-inicial.ps1" -Perfil "%PERFIL%" -Forzar
+  exit /b
+)
+if not exist "%PERFIL%\Default\Preferences" powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0herramientas\configurar-inicial.ps1" -Perfil "%PERFIL%"
 start "" "%~dp0chrome.exe" --user-data-dir="%PERFIL%" --load-extension="%~dp0prueba,%~dp0tema" %*
 BAT
 sed -i 's/$/\r/' "$src/oweefly.bat"
