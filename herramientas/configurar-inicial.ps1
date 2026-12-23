@@ -1,4 +1,4 @@
-# Bienvenida de oweefly para Windows: deja elegido el diseño del navegador y el buscador.
+﻿# Bienvenida de oweefly para Windows: deja elegido el diseño del navegador y el buscador.
 # Escribe las preferencias del perfil ANTES de abrir el navegador, así Helium las respeta desde el primer arranque.
 # Uso:  powershell -ExecutionPolicy Bypass -File configurar-inicial.ps1 -Perfil CARPETA [-Diseno clasico|compacto|vertical|dinamico]
 #         [-Buscador duckduckgo|brave|startpage|ecosia|qwant|kagi|bing|google] [-Silencioso] [-Forzar]
@@ -67,10 +67,10 @@ if (-not $Silencioso -and ((-not $Diseno) -or (-not $Buscador))) {
   }
   $gD = $null; $gB = $null
   if (-not $Diseno) {
-    $gD = Grupo '¿Cómo quieres ver tu navegador?' 12 150 ($disenos | ForEach-Object { , @($_[0], "$($_[2]) — $($_[3])") }) 'clasico'
+    $gD = Grupo '¿Cómo quieres ver tu navegador?' 12 150 ($disenos | ForEach-Object { , @($_[0], "$($_[2]) - $($_[3])") }) 'clasico'
   }
   if (-not $Buscador) {
-    $gB = Grupo '¿Qué buscador quieres usar?' 172 250 ($buscadoresInfo | ForEach-Object { , @($_[0], "$($bus[$_[0]]['nombre']) — $($_[1])") }) 'duckduckgo'
+    $gB = Grupo '¿Qué buscador quieres usar?' 172 250 ($buscadoresInfo | ForEach-Object { , @($_[0], "$($bus[$_[0]]['nombre']) - $($_[1])") }) 'duckduckgo'
   }
   $ok = New-Object System.Windows.Forms.Button
   $ok.Text = 'Aceptar'; $ok.DialogResult = 'OK'; $ok.Location = New-Object System.Drawing.Point(410, 430); $ok.Size = New-Object System.Drawing.Size(95, 30)
