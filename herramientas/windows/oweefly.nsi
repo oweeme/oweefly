@@ -25,8 +25,8 @@ SetCompressor /SOLID lzma
 !define MUI_ICON "${SRC}\oweefly.ico"
 !define MUI_UNICON "${SRC}\oweefly.ico"
 !define MUI_ABORTWARNING
-!define MUI_FINISHPAGE_RUN "$INSTDIR\chrome.exe"
-!define MUI_FINISHPAGE_RUN_PARAMETERS '--user-data-dir="$LOCALAPPDATA\oweefly" --load-extension="$INSTDIR\tema"'
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_FUNCTION AbrirOweefly
 !define MUI_FINISHPAGE_RUN_TEXT "Abrir oweefly"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${SRC}\LICENSE"
@@ -37,6 +37,10 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Spanish"
 !insertmacro MUI_LANGUAGE "English"
+
+Function AbrirOweefly
+  Exec '"$INSTDIR\chrome.exe" --user-data-dir="$LOCALAPPDATA\oweefly" --load-extension="$INSTDIR\tema"'
+FunctionEnd
 
 ; Convierte C:\Users\Ana Pérez\x en C:/Users/Ana%20Pérez/x (para una dirección file:///)
 Function UrlDeRuta
