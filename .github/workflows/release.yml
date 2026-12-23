@@ -29,7 +29,7 @@ jobs:
           NEEDRESTART_MODE: a
         run: |
           sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends python3-pil python3-brotli xz-utils squashfs-tools fakeroot \
+          sudo apt-get install -y --no-install-recommends python3-pil python3-brotli xz-utils squashfs-tools fakeroot nsis zip unzip \
             libnss3 libgbm1 libasound2t64 libatk-bridge2.0-0t64 libgtk-3-0t64 libxkbcommon0 libxdamage1 libxrandr2
 
       - name: Pruebas unitarias
@@ -55,6 +55,11 @@ jobs:
       - name: Instaladores .deb y AppImage
         run: herramientas/construir-paquetes.sh todo
 
+      - name: Navegador base de Windows y su instalador
+        run: |
+          herramientas/construir-base-windows.sh
+          herramientas/construir-windows.sh
+
       - name: Comprobar el paquete
         run: |
           cd dist
@@ -64,27 +69,64 @@ jobs:
           dpkg-deb -c oweefly_*_amd64.deb | grep -q 'opt/oweefly/oweefly.crx'
           if dpkg-deb -c oweefly_*_amd64.deb | grep -E '\.pem$|perfil-'; then echo "El .deb lleva archivos privados"; exit 1; fi
           test -x oweefly-*-x86_64.AppImage
+          test -f oweefly-*-windows-x64-setup.exe
+          if unzip -l oweefly-*-windows-x64-portable.zip | grep -E '\.pem$|perfil-'; then echo "El zip de Windows lleva archivos privados"; exit 1; fi
+          unzip -l oweefly-*-windows-x64-portable.zip | grep -q 'oweefly/chrome.exe'
 
-      - name: Guardar como archivo descargable
+      - name: Guardar los paquetes
         uses: actions/upload-artifact@v4
         with:
-          name: oweefly-linux
+          name: oweefly-paquetes
           path: dist/*
+          if-no-files-found: error
 
+  windows:
+    needs: linux
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: oweefly-paquetes
+          path: dist
+      - name: Instalar, abrir, comprobar la extensión y desinstalar
+        shell: pwsh
+        run: |
+          $f = (Get-ChildItem dist\*-windows-x64-setup.exe).FullName
+          node pruebas/windows/smoke.mjs $f
+
+  publicar:
+    needs: [linux, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: oweefly-paquetes
+          path: dist
       - name: Publicar en Releases
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           v=${GITHUB_REF_NAME}
           if gh release view "$v" >/dev/null 2>&1; then
             gh release upload "$v" dist/* --clobber
           else
-            gh release create "$v" dist/* --title "oweefly ${v#v}" --notes "Linux x64. Base: Helium 0.22.7.1 (Chromium 158). Licencia GPL-3.0.
+            gh release create "$v" dist/* --title "oweefly ${v#v}" --notes "Base: Helium 0.22.7.1 (Chromium 158). Licencia GPL-3.0.
 
+          **Linux**
           - **oweefly_${v#v}_amd64.deb** (recomendado: Ubuntu, Debian, KDE neon): \`sudo apt install ./oweefly_${v#v}_amd64.deb\`
           - **oweefly-${v#v}-x86_64.AppImage**: \`chmod +x\` y ejecutar. En Ubuntu 23.10+ y KDE neon el sistema bloquea el sandbox de los AppImage: usa el .deb o abre con \`--sin-sandbox\` (menos seguro).
           - **oweefly-${v#v}-linux-x64.tar.gz**: descomprimir y ejecutar \`herramientas/instalar.sh\`.
+
+          **Windows 10/11 (64 bits)**
+          - **oweefly-${v#v}-windows-x64-setup.exe**: instalador para tu usuario, sin permisos de administrador. Windows puede mostrar el aviso de SmartScreen porque el instalador no está firmado: «Más información» → «Ejecutar de todos modos».
+          - **oweefly-${v#v}-windows-x64-portable.zip**: descomprimir y abrir \`oweefly.bat\` (sin instalar).
 
           Comprueba la descarga con el archivo .sha256 de cada uno."
           fi

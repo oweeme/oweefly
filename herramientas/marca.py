@@ -30,6 +30,13 @@ LOGOS = {
     'resources.pak': (15150, 15151, 15152, 15187, 15188, 41811),
 }
 
+# En la versión de Windows los identificadores de los logos están corridos (se ubicaron por tamaño y color).
+LOGOS_WIN = {
+    'chrome_100_percent.pak': (15304, 15306),
+    'chrome_200_percent.pak': (15304, 15306),
+    'resources.pak': (15152, 15187, 15188, 15189, 15190, 41811),
+}
+
 def png(logo, tam):
     buf = io.BytesIO()
     logo.resize(tam, Image.LANCZOS).save(buf, 'PNG')
@@ -80,7 +87,7 @@ def main(origen, salida, ruta_logo):
         pak.escribir(f, enc, nuevo, alias)
 
     imagenes = dibujos = 0
-    for nombre, ids in LOGOS.items():
+    for nombre, ids in (LOGOS_WIN if (salida / 'chrome.exe').exists() else LOGOS).items():
         enc, res, alias = pak.leer(salida / nombre)
         nuevo = []
         for rid, dato in res:
