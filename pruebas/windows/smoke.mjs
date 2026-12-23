@@ -93,6 +93,12 @@ try {
   const l = String(texto).split('\n'); const i = l.findIndex((x) => x.startsWith('The search engine you choose'));
   ok(i >= 0 && l[i + 1] === 'Kagi', 'Helium en Windows muestra Kagi como buscador elegido', i >= 0 ? l[i + 1] : String(texto).slice(0, 200));
 } catch (e) { ok(false, 'Helium muestra el buscador elegido', String(e)); }
+try {
+  const t2 = await (await fetch(`http://127.0.0.1:${puerto}/json/new?${encodeURIComponent('chrome://settings/appearance')}`, { method: 'PUT' })).json();
+  await esperar(4000);
+  const marcado = await evaluar(t2.webSocketDebuggerUrl, `(()=>{function* t(n){yield n;if(n.shadowRoot)for(const c of n.shadowRoot.children)yield* t(c);for(const c of n.children||[])yield* t(c)};return [...t(document.body)].filter(e=>/RADIO/.test(e.tagName)&&e.hasAttribute('checked')).map(e=>(e.innerText||e.textContent||'').trim()).filter(x=>x).join('|')})()`);
+  ok(String(marcado).includes('Vertical'), 'Helium en Windows marca el diseño Vertical elegido', String(marcado));
+} catch (e) { ok(false, 'Helium marca el diseño elegido', String(e)); }
 
 // 4. Abrir el panel de la extensión en una pestaña y comprobar que se dibuja
 try {

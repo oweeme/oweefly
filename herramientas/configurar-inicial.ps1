@@ -83,6 +83,47 @@ if (-not $Silencioso -and ((-not $Diseno) -or (-not $Buscador))) {
   if ($gB) { $Buscador = ($gB.Controls | Where-Object { $_.Checked } | Select-Object -First 1).Tag }
 }
 
+
+# En Windows Helium protege el buscador con una firma que no se puede escribir a mano (descarta lo que no la trae).
+# Por eso el buscador se elige abriendo el propio navegador, oculto, y usando su página de ajustes: así lo guarda él, firmado.
+function Elegir-Buscador($perfil, $nombre) {
+  $chrome = Join-Path (Split-Path -Parent $aqui) 'chrome.exe'
+  if (-not (Test-Path $chrome)) { return $false }
+  $puerto = Get-Random -Minimum 20000 -Maximum 40000
+  $p = Start-Process -FilePath $chrome -PassThru -WindowStyle Hidden -ArgumentList @('--headless=new', '--disable-gpu', '--no-first-run', '--lang=en-US',
+    "--user-data-dir=$perfil", "--remote-debugging-port=$puerto", 'about:blank')
+  try {
+    $info = $null
+    for ($i = 0; $i -lt 80 -and -not $info; $i++) { Start-Sleep -Milliseconds 500; try { $info = Invoke-RestMethod "http://127.0.0.1:$puerto/json/version" } catch {} }
+    if (-not $info) { return $false }
+    $t = Invoke-RestMethod -Method Put -Uri ("http://127.0.0.1:$puerto/json/new?" + [uri]::EscapeDataString('chrome://settings/search'))
+    Start-Sleep -Seconds 4
+    $js = "(async()=>{function* t(n){yield n;if(n.shadowRoot)for(const c of n.shadowRoot.children)yield* t(c);for(const c of n.children||[])yield* t(c)};" +
+      "const f=q=>{for(const e of t(document.body))if(q(e))return e;return null};const x=e=>(e.innerText||e.textContent||'').trim();const esp=ms=>new Promise(r=>setTimeout(r,ms));" +
+      "const b=f(e=>e.tagName==='CR-BUTTON'&&x(e)==='Change');if(!b)return 'ERR sin Change';b.click();await esp(1500);" +
+      "const op=f(e=>e.tagName==='CR-RADIO-BUTTON'&&x(e)===" + ($nombre | ConvertTo-Json -Compress) + ");if(!op)return 'ERR sin opcion';op.click();await esp(500);" +
+      "const ok=f(e=>e.tagName==='CR-BUTTON'&&x(e)==='Set as default');if(!ok)return 'ERR sin boton';ok.click();await esp(1500);return 'ok';})()"
+    $ws = New-Object System.Net.WebSockets.ClientWebSocket
+    $ws.ConnectAsync([uri]$t.webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait()
+    $msg = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $js; returnByValue = $true; awaitPromise = $true } } | ConvertTo-Json -Depth 5 -Compress
+    $bytes = [Text.Encoding]::UTF8.GetBytes($msg)
+    $ws.SendAsync((New-Object 'System.ArraySegment[byte]' -ArgumentList (, $bytes)), [System.Net.WebSockets.WebSocketMessageType]::Text, $true, [Threading.CancellationToken]::None).Wait()
+    $buf = New-Object byte[] 65536
+    $res = ''
+    do {
+      $r = $ws.ReceiveAsync((New-Object 'System.ArraySegment[byte]' -ArgumentList (, $buf)), [Threading.CancellationToken]::None).Result
+      $res += [Text.Encoding]::UTF8.GetString($buf, 0, $r.Count)
+    } until ($r.EndOfMessage)
+    $ws.Dispose()
+    Start-Sleep -Seconds 2
+    if ($res -notmatch '"value":"ok"') { Write-Output "oweefly: no se pudo elegir el buscador ($res)"; return $false }
+    return $true
+  } finally {
+    & taskkill /PID $p.Id /T /F 2>&1 | Out-Null
+    Start-Sleep -Seconds 2
+  }
+}
+
 $prefs = Leer (Join-Path $aqui 'ajustes-base.json')
 $nav = $prefs['helium']['browser']
 if ($Diseno) {
@@ -105,19 +146,15 @@ if ($existe) {
     if ($nav.ContainsKey('vertical_right_aligned')) { $actual['helium']['browser']['vertical_right_aligned'] = $true }
     else { $null = $actual['helium']['browser'].Remove('vertical_right_aligned') }
   }
-  if ($b) {
-    $actual['default_search_provider'] = @{ guid = $b['guid'] }
-    $actual['default_search_provider_data'] = @{ template_url_data = $b['template_url_data'] }
-  }
   Escribir $archivo $actual
   $estado = 'cambiado'
 } else {
-  if ($b) {
-    $prefs['default_search_provider'] = @{ guid = $b['guid'] }
-    $prefs['default_search_provider_data'] = @{ template_url_data = $b['template_url_data'] }
-  }
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $archivo) | Out-Null
   Escribir $archivo $prefs
   $estado = 'creado'
+}
+# El buscador: DuckDuckGo ya es el de fábrica, no hace falta tocar nada en un perfil nuevo
+if ($b -and -not ($Buscador -eq 'duckduckgo' -and $estado -eq 'creado')) {
+  if (-not (Elegir-Buscador $Perfil $b['nombre'])) { Write-Output 'oweefly: el buscador se queda el de fábrica (podrás cambiarlo en Ajustes).' }
 }
 Write-Output "oweefly: $estado | diseño: $(if ($Diseno) { $Diseno } else { 'de fábrica' }) | buscador: $(if ($Buscador) { $Buscador } else { 'de fábrica' })"
