@@ -24,16 +24,17 @@ async function textoDePagina(url) {
     await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
     const res = await new Promise((r) => {
       ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id === 1) r(d.result?.result?.value ?? JSON.stringify(d)); };
-      ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: 'document.body.innerText', returnByValue: true } }));
+      ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: `(function w(n){let t='';if(n.nodeType===3)return n.textContent.trim()?n.textContent.trim()+'\\n':'';if(n.shadowRoot)for(const c of n.shadowRoot.childNodes)t+=w(c);for(const c of n.childNodes)t+=w(c);return t;})(document.body)`, returnByValue: true } }));
     });
     ws.close();
     return String(res);
   } catch (e) { return 'no se pudo leer ' + url + ': ' + e; }
 }
+const registro = path.join(os.tmpdir(), 'oweefly-navegador.log');
 function arrancar(carpetaPerfil) {
-  const a = ['--headless=new', `--user-data-dir=${carpetaPerfil}`, `--remote-debugging-port=${puerto}`, '--no-first-run',
+  const a = ['--enable-logging=stderr', '--v=0', '--vmodule=*extension*=1,*policy*=1', '--headless=new', `--user-data-dir=${carpetaPerfil}`, `--remote-debugging-port=${puerto}`, '--no-first-run',
     '--disable-gpu', `--load-extension=${path.join(dir, 'tema')}`, 'about:blank'];
-  return spawn(path.join(dir, 'chrome.exe'), a, { stdio: 'ignore' });
+  return spawn(path.join(dir, 'chrome.exe'), a, { stdio: ['ignore', 'ignore', fs.openSync(registro, 'a')] });
 }
 async function esperarNavegador() {
   for (let i = 0; i < 60; i++) {
@@ -75,7 +76,9 @@ ok(info && /^Chrome\/\d+/.test(info.Browser), 'el navegador instalado arranca', 
 let ext = await esperarExtension(perfil, 60);
 ok(!!ext, `la extensión ${version} se instala por política de usuario (HKCU) en un perfil nuevo`);
 if (!ext) {
-  console.log('--- chrome://policy ---\n' + (await textoDePagina('chrome://policy')).slice(0, 2500));
+  console.log('--- chrome://policy ---\n' + (await textoDePagina('chrome://policy')).slice(0, 3500));
+  console.log('--- registro del navegador (extensiones y políticas) ---');
+  try { console.log(fs.readFileSync(registro, 'utf8').split(/\r?\n/).filter((l) => /extension|polic|crx|ExtensionSettings|force/i.test(l)).slice(0, 60).map((l) => l.slice(0, 300)).join('\n')); } catch (e) { console.log(String(e)); }
   spawnSync('taskkill', ['/PID', String(nav.pid), '/T', '/F']);
   await esperar(2000);
   // Diagnóstico: ¿funciona con la política de máquina (HKLM, pide administrador)?
