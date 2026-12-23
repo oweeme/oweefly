@@ -43,9 +43,12 @@ const panel = await pagina(base + "panel.html"); await espera(1000);
 for (const u of ["a.html", "a.html#x", "b.html"]) await B("Target.createTarget", { url: `${web}/${u}` });
 await espera(1500);
 await panel.js(`document.querySelector('[data-vista=pestanas]').click()`);
-ok("pestañas: detecta la duplicada", /Cerrar 1 duplicada/.test(await panel.js(`document.getElementById('pest-duplicadas').textContent`)));
-await panel.js(`document.getElementById('pest-duplicadas').click()`); await espera(800);
-ok("pestañas: tras cerrarla no quedan", /Sin duplicadas/.test(await panel.js(`document.getElementById('pest-duplicadas').textContent`)));
+// Espera (hasta 8 s) a que el texto del botón cumpla la condición: así no depende de lo rápida que vaya la máquina
+const textoDup = () => panel.js(`document.getElementById('pest-duplicadas').textContent`);
+const hastaDup = async (re) => { for (let i = 0; i < 40; i++) { if (re.test(await textoDup())) return true; await espera(200); } return false; };
+ok("pestañas: detecta la duplicada", await hastaDup(/Cerrar 1 duplicada/));
+await panel.js(`document.getElementById('pest-duplicadas').click()`);
+ok("pestañas: tras cerrarla no quedan", await hastaDup(/Sin duplicadas/));
 
 // 3. Contraseña del panel
 await panel.js(`document.querySelector('[data-vista=ajustes]').click()`);
