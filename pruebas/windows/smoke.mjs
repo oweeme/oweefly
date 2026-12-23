@@ -72,7 +72,7 @@ try {
   const t = await (await fetch(`http://127.0.0.1:${puerto}/json/new?${encodeURIComponent(`chrome-extension://${ID}/panel.html`)}`, { method: 'PUT' })).json();
   await esperar(4000);
   const texto = await evaluar(t.webSocketDebuggerUrl, 'document.body.innerText');
-  ok(typeof texto === 'string' && texto.length > 20, 'el panel de oweefly se abre y muestra contenido', String(texto).slice(0, 200));
+  ok(typeof texto === 'string' && texto.includes('Nueva nota'), 'el panel de oweefly se abre y muestra contenido', String(texto).slice(0, 200));
 } catch (e) { ok(false, 'el panel de oweefly se abre', String(e)); }
 
 spawnSync('taskkill', ['/PID', String(nav.pid), '/T', '/F']);
