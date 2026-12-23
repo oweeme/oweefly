@@ -47,13 +47,14 @@ ok(reg('query', claveDesinstalar).status === 0, 'aparece en «Aplicaciones insta
 // 1b. La bienvenida (PowerShell) deja elegidos diseño y buscador en un perfil nuevo
 const bien = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(dir, 'herramientas', 'configurar-inicial.ps1'),
   '-Perfil', perfil, '-Silencioso', '-Diseno', 'vertical', '-Buscador', 'kagi'], { encoding: 'utf8' });
+console.log('  (bienvenida) ' + String(bien.stdout).trim().replace(/\n/g, '\n  (bienvenida) '));
 ok(bien.status === 0, 'la bienvenida de Windows termina bien', bien.stdout + bien.stderr);
 let prefs0 = null;
 try { prefs0 = JSON.parse(fs.readFileSync(path.join(perfil, 'Default', 'Preferences'), 'utf8')); } catch (e) { ok(false, 'la bienvenida escribe un JSON válido', String(e)); }
 if (prefs0) {
   ok(prefs0.helium?.browser?.layout === 2 && prefs0.helium.browser.vertical_right_aligned === true, 'la bienvenida deja el diseño vertical');
-  ok(prefs0.default_search_provider_data?.template_url_data?.short_name === 'Kagi' && prefs0.default_search_provider_data.template_url_data.url.startsWith('https://kagi.com'), 'la bienvenida deja Kagi como buscador');
-  ok(Array.isArray(prefs0.default_search_provider_data.template_url_data.input_encodings) && prefs0.extensions?.pinned_extensions?.[0] === ID, 'las listas y la extensión fijada se conservan');
+  ok(prefs0.default_search_provider_data?.template_url_data?.short_name === 'Kagi' && prefs0.default_search_provider_data.template_url_data.url.startsWith('https://kagi.com'), 'la bienvenida deja Kagi como buscador', JSON.stringify(prefs0.default_search_provider ?? null) + ' ' + JSON.stringify(Object.keys(prefs0)));
+  ok(Array.isArray(prefs0.default_search_provider_data?.template_url_data?.input_encodings) && prefs0.extensions?.pinned_extensions?.[0] === ID, 'las listas y la extensión fijada se conservan');
 }
 const bien2 = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(dir, 'herramientas', 'configurar-inicial.ps1'),
   '-Perfil', perfil, '-Silencioso', '-Diseno', 'clasico', '-Buscador', 'google'], { encoding: 'utf8' });
