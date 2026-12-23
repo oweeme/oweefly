@@ -29,5 +29,12 @@ Tras cambiar la extensión: sube la versión en `prueba/manifest.json` y ejecuta
 `clave-extension.pem` fija el ID de la extensión: **guarda una copia fuera del proyecto** y no la subas a ningún sitio.
 Más detalle en `PLAN.md`.
 
-## Licencias
-El navegador base es Helium/Chromium (GPL-3.0 y licencias de Chromium); quien lo redistribuya debe respetarlas. Widevine es de Google y no se incluye.
+## Licencia y atribución
+oweefly se publica bajo **GPL-3.0** (ver `LICENSE`), igual que su base.
+- Base: [Helium](https://github.com/imputnet/helium) (GPL-3.0), que a su vez se apoya en [Chromium](https://www.chromium.org/) y sus licencias. El binario de Helium no se modifica en el código: solo se reempaqueta con otra marca.
+- Fuente Inter: SIL Open Font License 1.1.
+- Widevine es de Google y no se incluye.
+- El nombre y el logo «oweefly» son de su autor: un fork debe usar otro nombre y logo para no confundirse con este proyecto.
+- No se usan logos ni marcas de Chrome ni de Google.
+
+Cómo colaborar: ver `CONTRIBUTING.md`.
