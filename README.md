@@ -11,6 +11,13 @@ Navegador ligero y multiplataforma de oweeme (Héctor Martínez). Base: [Helium]
 - Contraseña del panel y copia de seguridad de notas/tareas/fragmentos.
 
 ## Instalar (Linux)
+Descarga desde [Releases](https://github.com/oweeme/oweefly/releases):
+- **`.deb`** (recomendado): `sudo apt install ./oweefly_VERSION_amd64.deb`. Deja la extensión fija y el sandbox configurado. Se quita con `sudo apt remove oweefly`.
+- **AppImage**: `chmod +x oweefly-*.AppImage && ./oweefly-*.AppImage`. Un AppImage no puede tener perfil de AppArmor: en Ubuntu 23.10+ y KDE neon se niega a abrir salvo con `--sin-sandbox` (menos seguro); la extensión no es fija. Pizarra: `./oweefly-*.AppImage --pizarra alternar`.
+- **`.tar.gz`**: descomprime y ejecuta lo de abajo.
+
+Para armarlos tú: `herramientas/construir-base.sh` y luego `herramientas/construir-paquetes.sh` (genera `.deb` y AppImage en `dist/`).
+
 ```sh
 herramientas/instalar.sh            # lanzador en el menú, extensión fija y sandbox (pide sudo solo para lo del sistema)
 herramientas/instalar.sh --quitar   # deshacerlo (no borra tus datos)

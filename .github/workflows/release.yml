@@ -29,7 +29,7 @@ jobs:
           NEEDRESTART_MODE: a
         run: |
           sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends python3-pil python3-brotli xz-utils \
+          sudo apt-get install -y --no-install-recommends python3-pil python3-brotli xz-utils squashfs-tools fakeroot \
             libnss3 libgbm1 libasound2t64 libatk-bridge2.0-0t64 libgtk-3-0t64 libxkbcommon0 libxdamage1 libxrandr2
 
       - name: Pruebas unitarias
@@ -52,12 +52,18 @@ jobs:
           herramientas/empaquetar.sh
           rm -f clave-extension.pem
 
+      - name: Instaladores .deb y AppImage
+        run: herramientas/construir-paquetes.sh todo
+
       - name: Comprobar el paquete
         run: |
           cd dist
           sha256sum -c *.sha256
           if tar tzf oweefly-*.tar.gz | grep -E '\.pem$|perfil'; then echo "El paquete lleva archivos privados"; exit 1; fi
           tar tzf oweefly-*.tar.gz | grep -q 'paquete/oweefly.crx'
+          dpkg-deb -c oweefly_*_amd64.deb | grep -q 'opt/oweefly/oweefly.crx'
+          if dpkg-deb -c oweefly_*_amd64.deb | grep -E '\.pem$|perfil-'; then echo "El .deb lleva archivos privados"; exit 1; fi
+          test -x oweefly-*-x86_64.AppImage
 
       - name: Guardar como archivo descargable
         uses: actions/upload-artifact@v4
@@ -76,10 +82,9 @@ jobs:
           else
             gh release create "$v" dist/* --title "oweefly ${v#v}" --notes "Linux x64. Base: Helium 0.22.7.1 (Chromium 158). Licencia GPL-3.0.
 
-          Instalar:
-          \`\`\`sh
-          sha256sum -c oweefly-${v#v}-linux-x64.tar.gz.sha256
-          tar xzf oweefly-${v#v}-linux-x64.tar.gz
-          oweefly-${v#v}-linux-x64/herramientas/instalar.sh
-          \`\`\`"
+          - **oweefly_${v#v}_amd64.deb** (recomendado: Ubuntu, Debian, KDE neon): \`sudo apt install ./oweefly_${v#v}_amd64.deb\`
+          - **oweefly-${v#v}-x86_64.AppImage**: \`chmod +x\` y ejecutar. En Ubuntu 23.10+ y KDE neon el sistema bloquea el sandbox de los AppImage: usa el .deb o abre con \`--sin-sandbox\` (menos seguro).
+          - **oweefly-${v#v}-linux-x64.tar.gz**: descomprimir y ejecutar \`herramientas/instalar.sh\`.
+
+          Comprueba la descarga con el archivo .sha256 de cada uno."
           fi
