@@ -8,7 +8,7 @@
 
 ## Probar tus cambios
 ```sh
-node --test pruebas/                 # unitarias
+node --test pruebas/*.mjs                 # unitarias
 pruebas/e2e/ejecutar.sh              # extremo a extremo (necesita Helium en base/ y ffmpeg)
 python3 pruebas/pizarra_test.py      # pizarra de escritorio
 ```

@@ -20,7 +20,7 @@ Video protegido (Udemy, Netflix): `herramientas/widevine.sh ~/.config/oweefly` c
 
 ## Desarrollo
 ```sh
-node --test pruebas/                 # pruebas unitarias
+node --test pruebas/*.mjs                 # pruebas unitarias
 pruebas/e2e/ejecutar.sh              # prueba de extremo a extremo (Helium sin ventana, necesita ffmpeg)
 python3 pruebas/pizarra_test.py      # pizarra de escritorio (sin pantalla)
 herramientas/empaquetar.sh           # dist/oweefly-VERSION-linux-x64.tar.gz
