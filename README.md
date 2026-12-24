@@ -2,7 +2,9 @@
 
 Navegador ligero y multiplataforma de oweeme (Héctor Martínez). Base: [Helium](https://github.com/imputnet/helium) (Chromium, GPL-3.0) con la marca de oweefly, más una extensión propia (`prueba/`, MV3) que añade el panel lateral.
 
-## Qué trae
+**Página y descargas:** https://oweeme.github.io/oweefly/
+
+
 - **Espacios** (grupos de pestañas con color, dormir y llave con contraseña), pestañas verticales y panel a la derecha.
 - **Panel**: notas tipo post-it, tareas, temporizador, calculadora científica, buscador de pestañas (y cerrar duplicadas), modo lectura con resumen local, fragmentos, apps.
 - **Herramientas de desarrollo y seguridad**: JSON, JWT, Base64, hashes, regex, cron, CIDR, cabeceras de seguridad, cookies, cliente HTTP…
