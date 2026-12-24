@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oweefly · navegador ligero para Linux y Windows</title>
+<meta name="description" content="Navegador ligero y libre para Linux y Windows, con panel lateral: espacios, notas, herramientas de desarrollo, capturas y grabador.">
+<meta property="og:title" content="oweefly · navegador ligero para Linux y Windows">
+<meta property="og:description" content="Navegador ligero y libre para Linux y Windows, con panel lateral: espacios, notas, herramientas de desarrollo, capturas y grabador.">
+<meta property="og:image" content="https://oweeme.github.io/oweefly/img/portada.jpg">
+<link rel="icon" href="img/favicon.png">
+<style>
+/* Mismo diseño que la página de OweeKoi */
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/Inter-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/Inter-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-style: normal; font-display: swap; src: url(fonts/Inter-Bold.woff2) format("woff2"); }
+
+:root {
+  /* papel (OweeKoiLight) */
+  --base: #f2eee2; --vista: #faf7ee; --superficie: #ebe6d6; --elevado: #fffdf7; --borde: #d6cfbb;
+  --texto: #252223; --suave: #5f5a55; --acento: #488c54; --sel: #9cd5a3; --sobre-sel: #0f1d0b;
+  --coral: #c9412c; --enlace: #1d62a0; --positivo: #2b7a4b; --neutro: #8f5f00;
+  --b-cerrar: #d9705d; --b-minimizar: #d9ab4f; --b-maximizar: #74ad7d;
+  --agua: url(img/agua-claro.jpg); --onda: rgba(255, 255, 255, .55);
+  --radio: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    /* tinta (OweeKoiDark) */
+    --base: #2d2a2c; --vista: #262325; --superficie: #353234; --elevado: #3d3a3c; --borde: #55514f;
+    --texto: #ece6d6; --suave: #b8b0a1; --acento: #93cf9b; --sel: #8cc093; --sobre-sel: #0f1d0b;
+    --coral: #f58a76; --enlace: #7cb9f0; --positivo: #7bd88f; --neutro: #e8b65c;
+    --b-cerrar: #e08a78; --b-minimizar: #e3bb70; --b-maximizar: #8cc093;
+    --agua: url(img/agua-oscuro.jpg); --onda: rgba(236, 230, 214, .32);
+  }
+}
+:root[data-theme="dark"] {
+  --base: #2d2a2c; --vista: #262325; --superficie: #353234; --elevado: #3d3a3c; --borde: #55514f;
+  --texto: #ece6d6; --suave: #b8b0a1; --acento: #93cf9b; --sel: #8cc093; --sobre-sel: #0f1d0b;
+  --coral: #f58a76; --enlace: #7cb9f0; --positivo: #7bd88f; --neutro: #e8b65c;
+  --b-cerrar: #e08a78; --b-minimizar: #e3bb70; --b-maximizar: #8cc093;
+  --agua: url(img/agua-oscuro.jpg); --onda: rgba(236, 230, 214, .32);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body {
+  margin: 0; background: var(--base); color: var(--texto);
+  font: 16px/1.65 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--enlace); }
+code { font-family: ui-monospace, "JetBrains Mono", "Fira Code", Consolas, monospace; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+
+/* ---- barra superior (como el panel de Plasma) ---- */
+header.top {
+  position: sticky; top: 0; z-index: 10;
+  background: color-mix(in srgb, var(--base) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--borde);
+}
+header.top .wrap { display: flex; align-items: center; gap: 12px; height: 56px; }
+header.top img { width: 30px; height: 30px; }
+header.top strong { font-size: 1.05rem; letter-spacing: -.01em; }
+header.top nav { margin-left: auto; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+header.top nav a { color: var(--suave); text-decoration: none; padding: 6px 10px; border-radius: 8px; font-size: .92rem; }
+header.top nav a:hover { background: var(--superficie); color: var(--texto); }
+button.pill {
+  font: inherit; font-size: .85rem; cursor: pointer; color: var(--texto);
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 999px; padding: 5px 12px;
+}
+button.pill:hover { border-color: var(--acento); }
+
+/* ---- estanque con kois (igual que el protector de pantalla) ---- */
+.estanque {
+  --H: clamp(440px, 64vw, 580px);
+  position: relative; overflow: hidden; height: var(--H);
+  background: var(--agua) center / cover no-repeat;
+  display: grid; place-items: center; padding: 0 16px;
+}
+.estanque::after { /* funde el agua con el papel o la tinta de la página */
+  content: ""; position: absolute; inset: auto 0 0 0; height: 90px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--base));
+}
+.anillo { /* ondas de agua */
+  position: absolute; width: 190px; height: 190px; border-radius: 50%; border: 1px solid var(--onda);
+  opacity: 0; animation: onda 9s ease-out infinite; pointer-events: none;
+}
+.anillo::after { content: ""; position: absolute; inset: 22px; border-radius: 50%; border: 1px solid var(--onda); }
+.anillo:nth-of-type(1) { left: 6%; top: 8%; animation-delay: 0s; }
+.anillo:nth-of-type(2) { right: 8%; top: 22%; animation-delay: 3s; width: 230px; height: 230px; }
+.anillo:nth-of-type(3) { left: 30%; bottom: 6%; animation-delay: 6s; width: 160px; height: 160px; }
+@keyframes onda { 0% { transform: scale(.35); opacity: 0; } 15% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+
+.giro { /* centro de la órbita; gira como en main.qml */
+  position: absolute; width: 0; height: 0; left: calc(var(--cx) * 100%); top: calc(var(--cy) * 100%);
+  animation: girar var(--periodo) linear infinite;
+}
+@keyframes girar {
+  from { transform: rotate(calc(var(--fase) * 1deg)); }
+  to { transform: rotate(calc(var(--fase) * 1deg + var(--sentido) * 360deg)); }
+}
+.orb { position: absolute; left: calc(var(--H) * var(--orbita)); top: 0; transform: rotate(calc(var(--sentido) * -90deg)); }
+.koi {
+  position: absolute; width: var(--w); aspect-ratio: 876 / 550;
+  background-size: 400% 400%; background-repeat: no-repeat;
+  transform: translate(-47.83%, -50.55%);
+  animation: nadar 1.28s steps(1, end) infinite;
+}
+.k1 { --w: clamp(150px, 24vw, 250px); background-image: url(img/koi-kohaku.webp); }
+.k2 { --w: clamp(150px, 24vw, 250px); background-image: url(img/koi-showa.webp); }
+.k3 { --w: clamp(120px, 19vw, 200px); background-image: url(img/koi-ogon.webp); }
+@keyframes nadar {
+  0% { background-position: 0% 0%; } 6.25% { background-position: 33.333% 0%; }
+  12.5% { background-position: 66.667% 0%; } 18.75% { background-position: 100% 0%; }
+  25% { background-position: 0% 33.333%; } 31.25% { background-position: 33.333% 33.333%; }
+  37.5% { background-position: 66.667% 33.333%; } 43.75% { background-position: 100% 33.333%; }
+  50% { background-position: 0% 66.667%; } 56.25% { background-position: 33.333% 66.667%; }
+  62.5% { background-position: 66.667% 66.667%; } 68.75% { background-position: 100% 66.667%; }
+  75% { background-position: 0% 100%; } 81.25% { background-position: 33.333% 100%; }
+  87.5% { background-position: 66.667% 100%; } 93.75% { background-position: 100% 100%; }
+  100% { background-position: 0% 0%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .giro, .koi, .anillo { animation: none; }
+  .anillo { opacity: .8; transform: scale(.8); }
+}
+
+/* ---- ventana «Onda»: doble línea de onda, esquinas de 12 px y botones de escama ---- */
+.ventana, .card, .shots figure {
+  position: relative; background: var(--vista); border: 1px solid var(--borde); border-radius: var(--radio);
+}
+.ventana::after, .card::after, .shots figure::after { /* el segundo anillo, 3 px dentro y más tenue */
+  content: ""; position: absolute; inset: 3px; border: 1px solid color-mix(in srgb, var(--borde) 45%, transparent);
+  border-radius: calc(var(--radio) - 3px); pointer-events: none;
+}
+.barra { /* barra de título de 31 px como la del decorado */
+  display: flex; align-items: center; gap: 8px; height: 31px; padding: 0 14px;
+  background: var(--superficie); border-bottom: 1px solid var(--borde);
+  border-radius: calc(var(--radio) - 1px) calc(var(--radio) - 1px) 0 0;
+  font-size: .8rem; color: var(--suave); font-weight: 600;
+}
+.barra .t { flex: 1; text-align: center; padding-left: 52px; }
+.escamas { display: flex; gap: 7px; order: 2; }
+.escamas i {
+  width: 13px; height: 13px; border-radius: 50%; position: relative;
+  background: var(--c); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--vista) 38%, transparent);
+}
+.escamas i:nth-child(1) { --c: var(--b-cerrar); } .escamas i:nth-child(2) { --c: var(--b-minimizar); } .escamas i:nth-child(3) { --c: var(--b-maximizar); }
+.escamas i:hover::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--c); }
+
+.ventana.hero { width: min(640px, 100%); position: relative; z-index: 2; text-align: center;
+  background: color-mix(in srgb, var(--vista) 84%, transparent);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.ventana.hero .cuerpo { padding: 26px 24px 28px; }
+.hero img.logo { width: 92px; height: 92px; }
+.hero h1 { font-size: clamp(2.1rem, 6vw, 3rem); line-height: 1.1; margin: 10px 0 4px; letter-spacing: -.02em; }
+.hero .ver { margin: 0 0 12px; color: var(--suave); }
+.ver code, .card code, td code, li code, p code, .sub code {
+  background: var(--superficie); border-radius: 6px; padding: 1px 7px; font-size: .86em;
+}
+.hero p.lead { margin: 0 auto 20px; max-width: 520px; color: var(--suave); }
+.badge { display: inline-block; font-size: .8rem; font-weight: 600; color: var(--sobre-sel); background: var(--sel);
+  border-radius: 999px; padding: 3px 12px; }
+.btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  position: relative; text-decoration: none; font-weight: 600; padding: 9px 20px; border-radius: 10px;
+  border: 1px solid var(--borde); color: var(--texto); background: var(--elevado);
+}
+.btn.main { background: var(--sel); color: var(--sobre-sel); border-color: transparent; }
+.btn:hover::after { /* halo de onda al pasar el ratón */
+  content: ""; position: absolute; inset: -5px; border-radius: 14px; border: 1px solid var(--acento);
+  animation: halo .7s ease-out forwards; pointer-events: none;
+}
+@keyframes halo { from { opacity: 1; transform: scale(.94); } to { opacity: 0; transform: scale(1.08); } }
+
+/* ---- secciones ---- */
+section { padding: 34px 0; }
+section h2 { font-size: 1.6rem; margin: 0 0 6px; letter-spacing: -.015em; display: flex; align-items: center; gap: 12px; }
+section h2::before { /* glifo de ondas */
+  content: ""; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, var(--acento) 0 2px, transparent 2px 6px);
+  opacity: .85;
+}
+section p.sub { color: var(--suave); margin: 0 0 22px; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.shots figure { margin: 0; overflow: hidden; }
+.shots img { display: block; width: 100%; height: auto; border-radius: calc(var(--radio) - 1px) calc(var(--radio) - 1px) 0 0; }
+.shots figcaption { padding: 9px 14px 11px; font-size: .88rem; color: var(--suave); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.card { padding: 16px 18px; }
+.card h3 { margin: 0 0 4px; font-size: 1.02rem; display: flex; align-items: center; gap: 9px; }
+.card p { margin: 0; color: var(--suave); font-size: .94rem; }
+/* carpetas de colores del tema (mismo brillo y croma en OKLCH) */
+.carpeta { --h: 150; --c: oklch(70% .085 var(--h)); }
+.carpeta h3::before {
+  content: ""; flex: none; width: 24px; height: 20px;
+  background: linear-gradient(color-mix(in oklch, var(--c), white 22%), var(--c));
+  -webkit-mask: var(--forma) center / contain no-repeat; mask: var(--forma) center / contain no-repeat;
+  --forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M1 4a2 2 0 0 1 2-2h6l2 2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z'/%3E%3C/svg%3E");
+}
+.cards .carpeta:nth-child(8n+1) { --h: 25; } .cards .carpeta:nth-child(8n+2) { --h: 55; }
+.cards .carpeta:nth-child(8n+3) { --h: 95; } .cards .carpeta:nth-child(8n+4) { --h: 150; }
+.cards .carpeta:nth-child(8n+5) { --h: 185; } .cards .carpeta:nth-child(8n+6) { --h: 240; }
+.cards .carpeta:nth-child(8n+7) { --h: 290; } .cards .carpeta:nth-child(8n+8) { --h: 350; }
+
+ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+ol.steps > li { min-width: 0; counter-increment: s; padding: 16px 18px 18px 60px; position: relative;
+  background: var(--vista); border: 1px solid var(--borde); border-radius: var(--radio); }
+ol.steps > li::before { content: counter(s); position: absolute; left: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--sel); color: var(--sobre-sel); font-weight: 700; display: grid; place-items: center;
+  box-shadow: 0 0 0 3px var(--vista), 0 0 0 4px var(--borde); }
+ol.steps h3 { margin: 0 0 6px; font-size: 1.02rem; }
+ol.steps p { margin: 0 0 10px; color: var(--suave); }
+
+/* bloques de código: ventana con la barra de título Onda */
+.code { position: relative; margin: 8px 0 0; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); overflow: hidden; }
+.code::before {
+  content: ""; display: block; height: 28px; border-bottom: 1px solid var(--borde); background: var(--superficie);
+  background-image:
+    radial-gradient(circle 6px at 18px 14px, var(--b-cerrar) 0 5.5px, transparent 6px),
+    radial-gradient(circle 6px at 38px 14px, var(--b-minimizar) 0 5.5px, transparent 6px),
+    radial-gradient(circle 6px at 58px 14px, var(--b-maximizar) 0 5.5px, transparent 6px);
+}
+pre { margin: 0; background: var(--vista); color: var(--texto); padding: 13px 16px; overflow-x: auto;
+  font: .88rem/1.55 ui-monospace, "JetBrains Mono", "Fira Code", Consolas, monospace; }
+.copy { position: absolute; top: 3px; right: 6px; font: inherit; font-size: .76rem; cursor: pointer; color: var(--suave);
+  background: transparent; border: 1px solid var(--borde); border-radius: 999px; padding: 1px 10px; }
+.copy:hover { color: var(--texto); border-color: var(--acento); }
+.warn { border-left: 4px solid var(--coral); background: var(--vista); border-radius: 0 var(--radio) var(--radio) 0; padding: 12px 16px; margin: 16px 0 0; }
+.warn strong { color: var(--coral); }
+
+table { width: 100%; border-collapse: collapse; background: var(--vista); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; font-size: .94rem; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+th { background: var(--superficie); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+.table-wrap { overflow-x: auto; }
+
+/* paleta */
+.paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 4px; }
+.sw { border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; background: var(--vista); font-size: .74rem; line-height: 1.3; }
+.sw i { display: block; height: 44px; }
+.sw span { display: block; padding: 5px 8px 6px; color: var(--suave); }
+.sw b { display: block; color: var(--texto); font-weight: 600; }
+.sub-titulo { margin: 22px 0 8px; font-size: 1rem; }
+
+footer { border-top: 1px solid var(--borde); background: var(--vista); margin-top: 24px; padding: 24px 0; color: var(--suave); font-size: .92rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: space-between; }
+
+.en { display: none; }
+html[data-lang="en"] .es { display: none; }
+html[data-lang="en"] .en { display: initial; }
+html[data-lang="en"] div.en, html[data-lang="en"] p.en, html[data-lang="en"] li.en { display: block; }
+
+@media (max-width: 640px) {
+  .shots { grid-template-columns: 1fr; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  header.top nav a.hide-m { display: none; }
+  .estanque { --H: 560px; }
+  ol.steps > li { padding-left: 54px; }
+  .barra .t { padding-left: 0; }
+}
+
+.shot-grande { margin: 0 0 14px; overflow: hidden; }
+.shot-grande img { display: block; width: 100%; height: auto; border-radius: calc(var(--radio) - 1px) calc(var(--radio) - 1px) 0 0; }
+.shot-grande figcaption { padding: 9px 14px 11px; font-size: .88rem; color: var(--suave); }
+.descargas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.descargas .card { display: flex; flex-direction: column; gap: 10px; }
+.descargas .btn { display: block; text-align: center; }
+.descargas .btn code { background: none; padding: 0; }
+.descargas small { display: block; font-weight: 400; font-size: .8rem; opacity: .8; }
+kbd { font: .84em ui-monospace, Consolas, monospace; background: var(--superficie); border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+@media (max-width: 640px) { .descargas { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<img src="img/logo.png" alt=""><strong>oweefly</strong>
+<nav><a class="hide-m" href="#incluye"><span class="es">Qué trae</span><span class="en">Features</span></a><a class="hide-m" href="#disenos"><span class="es">Diseños</span><span class="en">Layouts</span></a><a class="" href="#descargar"><span class="es">Descargar</span><span class="en">Download</span></a><a class="hide-m" href="#instalar"><span class="es">Instalar</span><span class="en">Install</span></a><a class="hide-m" href="#autor"><span class="es">Autor</span><span class="en">Author</span></a><button class="pill" id="lang" type="button" aria-label="Idioma / Language">EN</button><button class="pill" id="theme" type="button" aria-label="Claro / oscuro">◐</button></nav>
+</div></header>
+<main>
+<div class="estanque">
+  <span class="anillo"></span><span class="anillo"></span><span class="anillo"></span>
+  <div class="giro" aria-hidden="true" style="--cx:.36;--cy:.5;--orbita:.62;--sentido:-1;--fase:20;--periodo:60s"><div class="orb"><div class="koi k1"></div></div></div>
+  <div class="giro" aria-hidden="true" style="--cx:.64;--cy:.5;--orbita:.56;--sentido:1;--fase:200;--periodo:70s"><div class="orb"><div class="koi k2"></div></div></div>
+  <div class="giro" aria-hidden="true" style="--cx:.5;--cy:.54;--orbita:.85;--sentido:-1;--fase:110;--periodo:92s"><div class="orb"><div class="koi k3"></div></div></div>
+  <div class="ventana hero">
+<div class="barra"><span class="t">oweefly · Linux + Windows</span><span class="escamas" aria-hidden="true"><i></i><i></i><i></i></span></div>
+<div class="cuerpo"><img class="logo" src="img/logo.png" alt="Logo de oweefly">
+<div><span class="badge"><span class="es">Libre · GPL-3.0</span><span class="en">Open source · GPL-3.0</span></span></div>
+<h1>oweefly</h1>
+<p class="ver"><span class="es">Versión actual</span><span class="en">Current version</span>: <code class="version">0.9.6</code></p>
+<p class="lead"><span class="es">Un navegador ligero con un panel lateral para trabajar: espacios, notas, herramientas de desarrollo, capturas, grabador y modo presentación.</span><span class="en">A lightweight browser with a side panel to get work done: spaces, notes, developer tools, screenshots, recorder and presentation mode.</span></p>
+<div class="btns"><a class="btn main" href="#descargar"><span class="es">Descargar</span><span class="en">Download</span></a><a class="btn" href="https://github.com/oweeme/oweefly">GitHub</a></div>
+</div></div></div>
+<div class="wrap">
+<section id="vista"><h2><span class="es">Así se ve</span><span class="en">Preview</span></h2>
+<p class="sub"><span class="es">Capturas reales de oweefly: pestaña nueva y panel lateral.</span><span class="en">Real captures of oweefly: new tab page and side panel. The app is currently in Spanish.</span></p>
+<figure class="card shot-grande"><a href="img/clasico.webp"><img src="img/clasico.webp" width="1360" height="850" alt="oweefly con pestañas arriba, página nueva con el pez koi y el panel lateral con tareas" loading="lazy"></a><figcaption><span class="es">Diseño Clásico con la lista de tareas en el panel</span><span class="en">Classic layout with the task list in the panel</span></figcaption></figure>
+<figure class="card shot-grande"><a href="img/utiles.webp"><img src="img/utiles.webp" width="1360" height="850" alt="oweefly con las herramientas de desarrollo abiertas en el panel" loading="lazy"></a><figcaption><span class="es">Herramientas de desarrollo: formatear y minificar JSON</span><span class="en">Developer tools: format and minify JSON</span></figcaption></figure>
+</section>
+<section id="que-es"><h2><span class="es">Qué es</span><span class="en">What it is</span></h2>
+<p><span class="es">oweefly es un navegador para Linux y Windows. Su base es <a href="https://github.com/imputnet/helium">Helium</a>, un navegador libre construido sobre Chromium, así que las páginas funcionan como en cualquier navegador de esa familia. Encima lleva la marca de oweefly y una extensión propia que añade el panel lateral y la pestaña nueva.</span><span class="en">oweefly is a browser for Linux and Windows. It is based on <a href="https://github.com/imputnet/helium">Helium</a>, an open source browser built on Chromium, so pages work as in any browser of that family. On top it adds the oweefly brand and its own extension with the side panel and new tab page.</span></p></section>
+<section id="incluye"><h2><span class="es">Qué trae</span><span class="en">Features</span></h2><div class="cards"><div class="card carpeta"><h3><span class="es">Espacios</span><span class="en">Spaces</span></h3><p><span class="es">Agrupa pestañas por tema con color, ponlas a dormir o ciérralas con contraseña.</span><span class="en">Group tabs by topic with a color, put them to sleep or lock them with a password.</span></p></div><div class="card carpeta"><h3><span class="es">Notas, tareas y tiempo</span><span class="en">Notes, tasks and timer</span></h3><p><span class="es">Notas tipo post-it, lista de tareas y temporizador en el panel lateral.</span><span class="en">Sticky notes, a to-do list and a timer in the side panel.</span></p></div><div class="card carpeta"><h3><span class="es">Calculadora científica</span><span class="en">Scientific calculator</span></h3><p><span class="es">A mano, sin abrir otra pestaña.</span><span class="en">Right there, without opening another tab.</span></p></div><div class="card carpeta"><h3><span class="es">Herramientas de desarrollo</span><span class="en">Developer tools</span></h3><p><span class="es">JSON, JWT, Base64, hashes, expresiones regulares, cron, CIDR y cliente HTTP.</span><span class="en">JSON, JWT, Base64, hashes, regular expressions, cron, CIDR and an HTTP client.</span></p></div><div class="card carpeta"><h3><span class="es">Red y seguridad</span><span class="en">Network and security</span></h3><p><span class="es">Revisa las cabeceras de seguridad y las cookies de un sitio.</span><span class="en">Check the security headers and cookies of a site.</span></p></div><div class="card carpeta"><h3><span class="es">Capturas con editor</span><span class="en">Screenshots with editor</span></h3><p><span class="es">Anota, recorta y pixela antes de guardar.</span><span class="en">Annotate, crop and pixelate before saving.</span></p></div><div class="card carpeta"><h3><span class="es">Grabador de pantalla</span><span class="en">Screen recorder</span></h3><p><span class="es">MP4 o WebM, con micrófono y burbuja de cámara.</span><span class="en">MP4 or WebM, with microphone and camera bubble.</span></p></div><div class="card carpeta"><h3><span class="es">Modo presentación</span><span class="en">Presentation mode</span></h3><p><span class="es">Resalta el cursor y los clics, muestra las teclas, dibuja y oculta zonas.</span><span class="en">Highlights cursor and clicks, shows keys, draws and hides areas.</span></p></div><div class="card carpeta"><h3><span class="es">Pestañas bajo control</span><span class="en">Tabs under control</span></h3><p><span class="es">Busca entre las abiertas y cierra las duplicadas de un clic.</span><span class="en">Search your open tabs and close duplicates in one click.</span></p></div><div class="card carpeta"><h3><span class="es">Modo lectura</span><span class="en">Reading mode</span></h3><p><span class="es">Deja solo el texto y hace un resumen en tu propio equipo.</span><span class="en">Keeps only the text and summarizes it on your own computer.</span></p></div><div class="card carpeta"><h3><span class="es">Fragmentos y apps</span><span class="en">Snippets and apps</span></h3><p><span class="es">Guarda trozos de texto o código y ten tus apps web a mano.</span><span class="en">Keep bits of text or code, and your web apps at hand.</span></p></div><div class="card carpeta"><h3><span class="es">Tu panel, protegido</span><span class="en">Your panel, protected</span></h3><p><span class="es">Contraseña para el panel y copia de seguridad de notas, tareas y fragmentos.</span><span class="en">A password for the panel and backup of notes, tasks and snippets.</span></p></div></div>
+<h3 class="sub-titulo"><span class="es">Atajos de teclado</span><span class="en">Keyboard shortcuts</span></h3>
+<div class="table-wrap"><table><tr><th><span class="es">Atajo</span><span class="en">Shortcut</span></th><th><span class="es">Qué hace</span><span class="en">What it does</span></th></tr><tr><td><kbd>Alt+Shift+O</kbd></td><td><span class="es">Abre el panel</span><span class="en">Opens the panel</span></td></tr><tr><td><kbd>Alt+Shift+P</kbd></td><td><span class="es">Activa o quita el modo presentación</span><span class="en">Toggles presentation mode</span></td></tr><tr><td><kbd>Alt+Shift+M</kbd></td><td><span class="es">Mueve la burbuja de cámara</span><span class="en">Moves the camera bubble</span></td></tr></table></div>
+</section>
+<section id="disenos"><h2><span class="es">Elige cómo verlo</span><span class="en">Choose your layout</span></h2>
+<p class="sub"><span class="es">La primera vez que lo abres, oweefly te pregunta qué diseño y qué buscador quieres. Si cierras la ventana quedan Clásico y DuckDuckGo.</span><span class="en">On first launch oweefly asks which layout and search engine you want. If you close the window you get Classic and DuckDuckGo.</span></p>
+<div class="shots">
+<figure class=""><a href="img/clasico.webp"><img src="img/clasico.webp" width="1360" height="850" alt="Diseño Clásico" loading="lazy"></a><figcaption><span class="es"><strong>Clásico</strong>: pestañas arriba y la barra debajo. El de fábrica.</span><span class="en"><strong>Classic</strong>: tabs on top, address bar below. The default.</span></figcaption></figure>
+<figure class=""><a href="img/compacto.webp"><img src="img/compacto.webp" width="1360" height="850" alt="Diseño Compacto" loading="lazy"></a><figcaption><span class="es"><strong>Compacto</strong>: pestañas y barra en una sola línea.</span><span class="en"><strong>Compact</strong>: tabs and address bar on one line.</span></figcaption></figure>
+<figure class=""><a href="img/vertical.webp"><img src="img/vertical.webp" width="1360" height="850" alt="Diseño Vertical" loading="lazy"></a><figcaption><span class="es"><strong>Vertical</strong>: las pestañas en una columna lateral.</span><span class="en"><strong>Vertical</strong>: tabs in a side column.</span></figcaption></figure>
+<figure class=""><a href="img/dinamico.webp"><img src="img/dinamico.webp" width="1360" height="850" alt="Diseño Dinámico" loading="lazy"></a><figcaption><span class="es"><strong>Dinámico</strong>: la barra arriba y las pestañas debajo.</span><span class="en"><strong>Dynamic</strong>: address bar on top, tabs below.</span></figcaption></figure>
+</div>
+<p style="margin-top:16px"><span class="es">Buscadores para elegir: DuckDuckGo, Brave, Startpage, Ecosia, Qwant, Kagi, Bing y Google. Para cambiar de idea, cierra oweefly y:</span><span class="en">Search engines: DuckDuckGo, Brave, Startpage, Ecosia, Qwant, Kagi, Bing and Google. To change your mind, close oweefly and:</span></p>
+<div class="code"><pre>oweefly --configurar</pre><button class="copy" type="button">Copiar</button></div>
+<p style="margin-top:10px"><span class="es">En Windows, usa «Elegir diseño y buscador» del menú Inicio. También se puede cambiar desde los Ajustes del navegador.</span><span class="en">On Windows use “Elegir diseño y buscador” in the Start menu. You can also change it in the browser settings.</span></p></section>
+<section id="descargar"><h2><span class="es">Descargar</span><span class="en">Download</span></h2>
+<p class="sub"><span class="es">Gratis, para equipos de 64 bits (x86_64). Cada archivo tiene su suma <code>.sha256</code> en <a href="https://github.com/oweeme/oweefly/releases">la página de versiones</a>.</span><span class="en">Free, for 64-bit (x86_64) computers. Each file has its <code>.sha256</code> checksum on <a href="https://github.com/oweeme/oweefly/releases">the releases page</a>.</span></p>
+<div class="descargas">
+<div class="card"><h3>Windows 10 / 11</h3><a class="btn main" data-asset="oweefly-*-windows-x64-setup.exe" href="https://github.com/oweeme/oweefly/releases/download/v0.9.6/oweefly-0.9.6-windows-x64-setup.exe"><span class="es">Instalador</span><span class="en">Installer</span><small><code>windows-x64-setup.exe</code> · 139 MB</small></a><a class="btn" data-asset="oweefly-*-windows-x64-portable.zip" href="https://github.com/oweeme/oweefly/releases/download/v0.9.6/oweefly-0.9.6-windows-x64-portable.zip"><span class="es">Portable (sin instalar)</span><span class="en">Portable (no install)</span><small><code>windows-x64-portable.zip</code> · 193 MB</small></a></div>
+<div class="card"><h3>Linux</h3><a class="btn main" data-asset="oweefly_*_amd64.deb" href="https://github.com/oweeme/oweefly/releases/download/v0.9.6/oweefly_0.9.6_amd64.deb"><span class="es">Ubuntu, Debian, KDE neon</span><span class="en">Ubuntu, Debian, KDE neon</span><small><code>amd64.deb</code> · 131 MB</small></a><a class="btn" data-asset="oweefly-*-x86_64.AppImage" href="https://github.com/oweeme/oweefly/releases/download/v0.9.6/oweefly-0.9.6-x86_64.AppImage"><span class="es">AppImage</span><span class="en">AppImage</span><small><code>x86_64.AppImage</code> · 164 MB</small></a><a class="btn" data-asset="oweefly-*-linux-x64.tar.gz" href="https://github.com/oweeme/oweefly/releases/download/v0.9.6/oweefly-0.9.6-linux-x64.tar.gz"><span class="es">Archivo comprimido</span><span class="en">Compressed archive</span><small><code>linux-x64.tar.gz</code> · 176 MB</small></a></div>
+</div>
+<p style="margin-top:12px"><span class="es">No hay versión para macOS ni para equipos ARM.</span><span class="en">There is no macOS or ARM version.</span></p></section>
+<section id="instalar"><h2><span class="es">Instalar</span><span class="en">Install</span></h2>
+<h3 class="sub-titulo">Windows</h3><ol class="steps">
+<li><h3><span class="es">Descarga y abre el instalador</span><span class="en">Download and open the installer</span></h3><p><span class="es">Se instala para tu usuario, sin permisos de administrador.</span><span class="en">It installs for your user only, no administrator rights needed.</span></p></li>
+<li><h3><span class="es">Acepta el aviso de SmartScreen</span><span class="en">Accept the SmartScreen warning</span></h3><p><span class="es">El instalador no está firmado. Pulsa «Más información» y luego «Ejecutar de todos modos».</span><span class="en">The installer is not signed. Click “More info”, then “Run anyway”.</span></p></li>
+<li><h3><span class="es">Abre oweefly con su acceso directo</span><span class="en">Open oweefly from its shortcut</span></h3><p><span class="es">Ese acceso es el que carga el panel. En la versión portable, usa <code>oweefly.bat</code>.</span><span class="en">That shortcut is what loads the panel. In the portable version use <code>oweefly.bat</code>.</span></p></li>
+</ol>
+<h3 class="sub-titulo">Linux (.deb)</h3>
+<p><span class="es">En la carpeta donde guardaste el archivo:</span><span class="en">In the folder where you saved the file:</span></p><div class="code"><pre>sudo apt install ./<span class="deb">oweefly_0.9.6_amd64.deb</span></pre><button class="copy" type="button">Copiar</button></div>
+<p style="margin-top:10px"><span class="es">Para quitarlo:</span><span class="en">To remove it:</span></p><div class="code"><pre>sudo apt remove oweefly</pre><button class="copy" type="button">Copiar</button></div>
+<h3 class="sub-titulo">Linux (AppImage)</h3><div class="code"><pre>chmod +x oweefly-*.AppImage
+./oweefly-*.AppImage</pre><button class="copy" type="button">Copiar</button></div>
+<div class="warn"><strong><span class="es">En Ubuntu 23.10 o posterior y KDE neon,</span><span class="en">On Ubuntu 23.10 or later and KDE neon,</span></strong> <span class="es">el AppImage se niega a abrir salvo con <code>--sin-sandbox</code>, que es menos seguro. Usa el <code>.deb</code>.</span><span class="en">the AppImage refuses to open unless you pass <code>--sin-sandbox</code>, which is less secure. Use the <code>.deb</code>.</span></div></section>
+<section id="detalles"><h2><span class="es">Conviene saber</span><span class="en">Good to know</span></h2><div class="cards">
+<div class="card"><h3><span class="es">Actualizaciones</span><span class="en">Updates</span></h3><p><span class="es">Una vez al día el panel consulta GitHub y avisa si hay versión nueva. Se instala a mano y el aviso se puede apagar en Ajustes.</span><span class="en">Once a day the panel asks GitHub and tells you about new versions. You install them yourself, and the notice can be turned off.</span></p></div>
+<div class="card"><h3><span class="es">Netflix y similares</span><span class="en">Netflix and the like</span></h3><p><span class="es">El componente de video protegido (Widevine) es de Google y no viene incluido. En Linux hay un script para copiarlo desde Chrome.</span><span class="en">The protected video component (Widevine) belongs to Google and is not included. On Linux there is a script to copy it from Chrome.</span></p></div>
+<div class="card"><h3><span class="es">Pizarra de escritorio</span><span class="en">Desktop whiteboard</span></h3><p><span class="es">Dibuja encima de cualquier programa. Solo en Linux y necesita PySide6.</span><span class="en">Draw over any program. Linux only, requires PySide6.</span></p></div>
+<div class="card"><h3><span class="es">Proyecto joven</span><span class="en">Young project</span></h3><p><span class="es">Está en desarrollo (0.9). En Windows las pruebas automáticas cubren instalar, abrir y desinstalar; queda mucho por probar a mano.</span><span class="en">Still in development (0.9). On Windows, automated tests cover install, launch and uninstall; much remains to be tested by hand.</span></p></div>
+</div></section>
+<section id="codigo"><h2><span class="es">Código abierto</span><span class="en">Open source</span></h2>
+<p><span class="es">Todo está en <a href="https://github.com/oweeme/oweefly">github.com/oweeme/oweefly</a>. Para probarlo desde el código en Linux:</span><span class="en">Everything is at <a href="https://github.com/oweeme/oweefly">github.com/oweeme/oweefly</a>. To try it from source on Linux:</span></p>
+<div class="code"><pre>git clone https://github.com/oweeme/oweefly.git
+cd oweefly
+herramientas/construir-base.sh
+./oweefly</pre><button class="copy" type="button">Copiar</button></div>
+<p style="margin-top:10px"><span class="es">¿Algo falla o tienes una idea? Abre un <a href="https://github.com/oweeme/oweefly/issues/new/choose">issue</a>. Para colaborar, lee <a href="https://github.com/oweeme/oweefly/blob/main/CONTRIBUTING.md">CONTRIBUTING</a>; para fallos de seguridad, <a href="https://github.com/oweeme/oweefly/blob/main/SECURITY.md">SECURITY</a>.</span><span class="en">Found a bug or have an idea? Open an <a href="https://github.com/oweeme/oweefly/issues/new/choose">issue</a>. To contribute read <a href="https://github.com/oweeme/oweefly/blob/main/CONTRIBUTING.md">CONTRIBUTING</a>; for security issues, <a href="https://github.com/oweeme/oweefly/blob/main/SECURITY.md">SECURITY</a>.</span></p></section>
+<section id="autor"><h2><span class="es">Autor</span><span class="en">Author</span></h2>
+<div class="card" style="max-width:560px"><h3>Héctor Martínez (oweeme)</h3>
+<p><span class="es">Creador de oweefly, de Owee y del tema <a href="https://oweeme.github.io/oweekoi/">OweeKoi</a> para KDE. El logo del pez koi y el estilo de esta página vienen de ese mismo mundo. Si encuentras un fallo o quieres proponer algo, escríbeme.</span><span class="en">Creator of oweefly, Owee and the <a href="https://oweeme.github.io/oweekoi/">OweeKoi</a> theme for KDE. The koi logo and the style of this page come from that same world. If you find a bug or want to suggest something, write to me.</span></p>
+<p style="margin-top:10px"><a href="mailto:hector@oweeme.com">hector@oweeme.com</a> · <a href="https://oweeme.com">oweeme.com</a> · <a href="https://github.com/oweeme">github.com/oweeme</a></p></div></section>
+</div></main>
+<footer><div class="wrap"><span><span class="es">oweefly · licencia GPL-3.0. Basado en Helium y Chromium. Fuente Inter (SIL OFL). No está afiliado a Google ni a imput.</span><span class="en">oweefly · GPL-3.0 license. Based on Helium and Chromium. Inter font (SIL OFL). Not affiliated with Google or imput.</span></span>
+<span><a href="https://github.com/oweeme/oweefly">GitHub</a> · Héctor Martínez · <a href="https://oweeme.com">oweeme.com</a></span></div></footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  var lang = get("owee-lang") || ((navigator.language || "es").slice(0, 2) === "es" ? "es" : "en");
+  function setLang(l) {
+    root.setAttribute("data-lang", l); root.lang = l; set("owee-lang", l);
+    document.getElementById("lang").textContent = l === "es" ? "EN" : "ES";
+    document.querySelectorAll(".copy").forEach(function (b) { b.textContent = l === "es" ? "Copiar" : "Copy"; });
+  }
+  setLang(lang);
+  document.getElementById("lang").addEventListener("click", function () {
+    setLang(root.getAttribute("data-lang") === "es" ? "en" : "es");
+  });
+
+  var saved = get("owee-theme");
+  if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
+  document.getElementById("theme").addEventListener("click", function () {
+    var dark = root.getAttribute("data-theme") === "dark" ||
+      (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next); set("owee-theme", next);
+  });
+
+  document.querySelectorAll(".copy").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var text = b.parentNode.querySelector("pre").innerText;
+      var done = function () {
+        var l = root.getAttribute("data-lang");
+        b.textContent = l === "es" ? "¡Copiado!" : "Copied!";
+        setTimeout(function () { b.textContent = l === "es" ? "Copiar" : "Copy"; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {});
+      }
+    });
+  });
+  // Si hay una versión más nueva publicada, los botones apuntan a ella; si la consulta falla, quedan los de la 0.9.6
+  fetch("https://api.github.com/repos/oweeme/oweefly/releases/latest").then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
+    if (!rel || !/^v\d+\.\d+\.\d+$/.test(rel.tag_name)) return;
+    var v = rel.tag_name.slice(1);
+    var pares = [].map.call(document.querySelectorAll("[data-asset]"), function (a) {
+      var nombre = a.getAttribute("data-asset").replace("*", v);
+      return [a, (rel.assets || []).filter(function (x) { return x.name === nombre; })[0]];
+    });
+    if (pares.some(function (p) { return !p[1]; })) return;
+    pares.forEach(function (p) {
+      p[0].href = p[1].browser_download_url;
+      var s = p[0].querySelector("small");
+      s.lastChild.textContent = " · " + Math.floor(p[1].size / 1048576) + " MB";
+    });
+    document.querySelector(".version").textContent = v;
+    document.querySelector(".deb").textContent = "oweefly_" + v + "_amd64.deb";
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
